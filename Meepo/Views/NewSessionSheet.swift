@@ -56,6 +56,14 @@ struct NewSessionSheet: View {
             if store.projects.count > 1 {
                 FieldRow("Also work in") {
                     Menu {
+                        // The whole workspace of the project picked, as "New Session for All of" does.
+                        if let workspace = store.projects.first(where: { $0.id == projectId })?.workspace {
+                            let members = store.projects.filter { $0.workspace == workspace && $0.id != projectId }.map(\.path)
+                            if !members.isEmpty {
+                                Button("All of \(workspace)") { alsoIn = Set(members) }
+                                Divider()
+                            }
+                        }
                         ForEach(store.projects.filter { $0.id != projectId }) { other in
                             Toggle(other.name, isOn: Binding(
                                 get: { alsoIn.contains(other.path) },
