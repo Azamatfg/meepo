@@ -319,6 +319,11 @@ enum AppDatabase {
             try db.execute(sql: "DELETE FROM scanState")
         }
 
+        // A session for a whole workspace: which one, so projects added to it later can join it.
+        migrator.registerMigration("v34-session-workspace") { db in
+            try db.alter(table: "session") { t in t.add(column: "workspace", .text) }
+        }
+
         return migrator
     }
 }

@@ -3293,14 +3293,35 @@ final class AppStore {
 
     /// One session for the whole workspace shown: in the project of the tab shown (else its first), working in
     /// every other project of it through --add-dir.
-    func newWorkspaceSession() {
-        guard let workspace else { return }
-        let members = projects.filter { $0.workspace == workspace }
+    func newWorkspaceSession(_ name: String? = nil) {
+        guard let name = name ?? workspace else { return }
+        do { try createWorkspaceSession(name, prompt: nil) } catch { bridgeError = error.localizedDescription }
+    }
+
+    /// Its tab groups under the workspace's name and shows when that workspace is: switched to it first.
+    func createWorkspaceSession(_ name: String, prompt: String?) throws {
+        let members = projects.filter { $0.workspace == name }
         guard let home = members.first(where: { $0.id == selectedSession?.projectId }) ?? members.first, let id = home.id else { return }
-        do {
-            try createSession(projectId: id, model: nil, prompt: nil, name: "\(workspace) · workspace",
-                              extraDirs: members.filter { $0.id != id }.map(\.path))
-        } catch { bridgeError = error.localizedDescription }
+        if workspace != nil { workspace = name }
+        try createSession(projectId: id, model: nil, prompt: prompt, name: "\(name) · workspace",
+                          extraDirs: members.filter { $0.id != id }.map(\.path), workspace: name)
+        if let sessionId = selectedSessionId { setGroup(sessionId, to: name) }
+    }
+
+    /// Projects put in the session's workspace after it started: not in its folders until it restarts with them.
+    func projectsToInclude(in session: Session) -> [Project] {
+        guard let name = session.workspace else { return [] }
+        let dirs = Set(session.extraDirs ?? [])
+        return projects.filter { $0.workspace == name && $0.id != session.projectId && !dirs.contains($0.path) }
+    }
+
+    /// Adds them to the session's folders and restarts its claude; `--resume` keeps the conversation.
+    func include(_ added: [Project], in sessionId: Int64) {
+        guard var session = sessions.first(where: { $0.id == sessionId }) else { return }
+        session.extraDirs = (session.extraDirs ?? []) + added.map(\.path)
+        do { try db.write { try session.update($0) } } catch { bridgeError = error.localizedDescription; return }
+        reload()
+        restartSession(sessionId)
     }
 
     /// ⌘T, as in a browser: a new tab at once, with no sheet — a session in the project of the tab shown, else the
@@ -3323,6 +3344,9 @@ final class AppStore {
             action: "Worktree", alternative: ("Same folder", { create(nil) }), isDestructive: false
         ) { create(name) }
     }
+
+    /// In its project, or across its workspace when it's the whole workspace's.
+    func canStart(_ task: TaskItem) -> Bool { task.projectId != nil || workspace(of: task) != nil }
 
     /// A task's workspace: its own, else its project's.
     func workspace(of task: TaskItem) -> String? {
@@ -3439,7 +3463,15 @@ final class AppStore {
         var busy = Set(sessions.filter { $0.sshHost == nil }.map(\.projectId)) // a server shell edits no files here
         var worktreeNames = Set(sessions.compactMap(\.worktreeName))
         for id in taskIds {
-            guard var task = tasks.first(where: { $0.id == id }), let projectId = task.projectId else { continue }
+            guard var task = tasks.first(where: { $0.id == id }) else { continue }
+            guard let projectId = task.projectId else {
+                // A whole workspace's task: a session across all its projects.
+                guard let name = workspace(of: task) else { continue }
+                try createWorkspaceSession(name, prompt: task.prompt)
+                task.sessionId = selectedSessionId
+                try db.write { try task.update($0) }
+                continue
+            }
             var worktree: String?
             if busy.contains(projectId) {
                 let base = ClaudeLauncher.worktreeSlug(task.text.split(separator: " ").prefix(4).joined(separator: " "))
@@ -3610,6 +3642,7 @@ final class AppStore {
         let root = (try? GitService.repositoryRoot(of: url.path)) ?? url.standardizedFileURL.path
         let name = URL(filePath: root).lastPathComponent
         var project = Project(name: name, path: root, remote: GitService.remoteURL(in: root), color: nil)
+        project.workspace = workspace // added while a workspace is shown: into it, or it'd vanish from the screen at once
         do {
             try db.write { try project.insert($0) }
         } catch let error as DatabaseError where error.extendedResultCode == .SQLITE_CONSTRAINT_UNIQUE {
@@ -3722,9 +3755,11 @@ final class AppStore {
         _ = try? db.write { db in
             try db.execute(sql: "UPDATE project SET workspace = ? WHERE workspace = ?", arguments: [clean, old])
             try db.execute(sql: "UPDATE task SET workspace = ? WHERE workspace = ?", arguments: [clean, old])
+            try db.execute(sql: "UPDATE session SET workspace = ? WHERE workspace = ?", arguments: [clean, old])
         }
         reload()
         reloadTasks()
+        tabGroupNames = tabGroupNames.mapValues { $0 == old ? clean : $0 } // workspace sessions' group
         if workspace == old { workspace = clean }
     }
 
@@ -3733,9 +3768,11 @@ final class AppStore {
         _ = try? db.write { db in
             try db.execute(sql: "UPDATE project SET workspace = NULL WHERE workspace = ?", arguments: [name])
             try db.execute(sql: "UPDATE task SET workspace = NULL WHERE workspace = ?", arguments: [name])
+            try db.execute(sql: "UPDATE session SET workspace = NULL WHERE workspace = ?", arguments: [name])
         }
         reload()
         reloadTasks()
+        tabGroupNames = tabGroupNames.filter { $0.value != name }
         if workspace == name { workspace = nil }
     }
 
@@ -3888,7 +3925,7 @@ final class AppStore {
     /// `resuming`: an existing Claude Code conversation (e.g. imported from an IDE); it opens with `--resume`.
     func createSession(projectId: Int64, model: String?, prompt: String?, effort: String? = nil, stage: String? = nil,
                        worktree: String? = nil, resuming: String? = nil, name: String? = nil, extraDirs: [String] = [],
-                       agentId: String? = nil, folder: String? = nil) throws {
+                       agentId: String? = nil, folder: String? = nil, workspace: String? = nil) throws {
         guard let project = projects.first(where: { $0.id == projectId }) else { return }
         let worktreeName = worktree.map(ClaudeLauncher.worktreeSlug).flatMap { $0.isEmpty ? nil : $0 }
         if worktreeName != nil { GitService.ensureWorktreesIgnored(in: project.path, backups: backupsDir) }
@@ -3907,6 +3944,7 @@ final class AppStore {
             lastActiveAt: .now,
             name: name.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0.trimmingCharacters(in: .whitespaces) },
             extraDirs: extraDirs.isEmpty ? nil : extraDirs,
+            workspace: workspace,
             agentId: agentId,
             folder: folder == project.path ? nil : folder
         )
@@ -3974,7 +4012,8 @@ final class AppStore {
             createdAt: .now,
             lastActiveAt: .now,
             name: old.name,
-            extraDirs: old.extraDirs
+            extraDirs: old.extraDirs,
+            workspace: old.workspace
         )
         try db.write { try fresh.insert($0) }
         if let prompt, !prompt.isEmpty { initialPrompts[fresh.id!] = prompt }

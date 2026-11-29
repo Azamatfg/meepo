@@ -57,12 +57,19 @@ struct NewSessionSheet: View {
                 FieldRow("Also work in") {
                     Menu {
                         // The whole workspace of the project picked, as "New Session for All of" does.
-                        if let workspace = store.projects.first(where: { $0.id == projectId })?.workspace {
+                        let picked = store.projects.first { $0.id == projectId }
+                        if let workspace = picked?.workspace {
                             let members = store.projects.filter { $0.workspace == workspace && $0.id != projectId }.map(\.path)
                             if !members.isEmpty {
                                 Button("All of \(workspace)") { alsoIn = Set(members) }
                                 Divider()
                             }
+                        } else if let picked, let id = picked.id, !store.workspaceNames.isEmpty {
+                            // In no workspace: put it in one, and "All of" it shows here.
+                            Menu("Put \(picked.name) in a Workspace") {
+                                ForEach(store.workspaceNames, id: \.self) { name in Button(name) { store.setWorkspace(id, to: name) } }
+                            }
+                            Divider()
                         }
                         ForEach(store.projects.filter { $0.id != projectId }) { other in
                             Toggle(other.name, isOn: Binding(

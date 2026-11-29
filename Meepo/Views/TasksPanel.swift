@@ -195,13 +195,13 @@ struct TasksPanel: View {
               .font(Fonts.ui(12, weight: .semibold)).foregroundStyle(Tokens.textDim).lineLimit(1)
           HStack(spacing: 6) {
             Button("Start") {
-                // One session per task; a task with no project has nowhere to start.
-                do { try store.launchMorning(picked.filter { $0.projectId != nil }.compactMap(\.id)) }
+                // One session per task; a whole workspace's task gets one across its projects; one in neither has nowhere to start.
+                do { try store.launchMorning(picked.filter(store.canStart).compactMap(\.id)) }
                 catch { store.bridgeError = error.localizedDescription }
                 selected = []
             }
-            .disabled(!picked.contains { $0.projectId != nil })
-            .help("A session per task, the task as its first prompt (tasks without a project are skipped)")
+            .disabled(!picked.contains(where: store.canStart))
+            .help("A session per task, the task as its first prompt (tasks with neither a project nor a workspace are skipped)")
             Button("Done") {
                 for task in picked { var t = task; t.isDone = true; store.updateTask(t) }
                 selected = []
@@ -513,7 +513,7 @@ private struct TaskLine: View {
                 Image(systemName: "paperclip").font(.system(size: 10)).foregroundStyle(Tokens.textDim).padding(.top, 3)
                     .help("Has a note or attachments — open Tasks in the menu to see them")
             }
-            if isHovered, !task.isDone, !isEditing, task.projectId != nil {
+            if isHovered, !task.isDone, !isEditing, store.canStart(task) {
                 Button(action: start) {
                     Image(systemName: "play.fill").font(.system(size: 9)).foregroundStyle(Tokens.work).frame(width: 18, height: 18)
                         .contentShape(Rectangle())
@@ -530,7 +530,7 @@ private struct TaskLine: View {
         .contextMenu {
             if !task.isDone {
                 Button("Edit") { onEdit(true) }
-                Button("Start a session with it", action: start).disabled(task.projectId == nil)
+                Button("Start a session with it", action: start).disabled(!store.canStart(task))
                 Menu("Project") {
                     ForEach(store.projects) { project in
                         Toggle(project.name, isOn: Binding(get: { task.projectId == project.id }, set: { _ in move(to: project.id) }))

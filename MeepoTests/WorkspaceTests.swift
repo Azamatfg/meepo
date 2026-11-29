@@ -310,6 +310,75 @@ final class WorkspaceSessionTests: XCTestCase {
         XCTAssertFalse(session.extraDirs?.contains(outside.path) ?? true)
     }
 
+    private func taxi() throws -> (AppStore, Project, Project, Project) {
+        let db = try DatabaseQueue()
+        try AppDatabase.migrator.migrate(db)
+        let store = makeIsolatedStore(db: db)
+        for _ in 0..<3 { try store.addProject(at: try makeTempRepo()) }
+        let (a, b, c) = (store.projects[0], store.projects[1], store.projects[2])
+        store.setWorkspace(a.id!, to: "taxi")
+        store.setWorkspace(b.id!, to: "taxi")
+        return (store, a, b, c)
+    }
+
+    func testAProjectAddedWhileAWorkspaceIsShownStaysInSight() throws {
+        let (store, _, _, _) = try taxi()
+        store.workspace = "taxi"
+        let repo = try makeTempRepo()
+        try store.addProject(at: repo)
+        let added = try XCTUnwrap(store.projects.first { $0.name == repo.lastPathComponent })
+        XCTAssertEqual(added.workspace, "taxi", "else it vanishes from the sidebar the moment it's added")
+        XCTAssertTrue(store.workspaceProjects.contains { $0.id == added.id })
+        store.workspace = nil
+        let other = try makeTempRepo()
+        try store.addProject(at: other)
+        XCTAssertNil(try XCTUnwrap(store.projects.first { $0.name == other.lastPathComponent }).workspace, "under All projects it goes in none")
+    }
+
+    func testAWorkspaceSessionIsMarkedAndGroupedByTheWorkspace() throws {
+        let (store, _, _, outside) = try taxi()
+        try store.createSession(projectId: outside.id!, model: nil, prompt: nil) // shown: a project outside taxi
+        store.newWorkspaceSession("taxi") // from All projects
+        let session = try XCTUnwrap(store.selectedSession)
+        XCTAssertEqual(session.workspace, "taxi")
+        XCTAssertNotEqual(session.projectId, outside.id, "it starts in a project of the workspace, not the tab shown")
+        XCTAssertNil(store.workspace, "All projects stays")
+        XCTAssertEqual(store.tabGroupNames[session.id!], "taxi", "its tab groups under the workspace, not one project")
+
+        store.renameWorkspace("taxi", to: "taxi group")
+        XCTAssertEqual(store.selectedSession?.workspace, "taxi group")
+        XCTAssertEqual(store.tabGroupNames[session.id!], "taxi group")
+    }
+
+    func testAWholeWorkspacesTaskStartsASessionAcrossIt() throws {
+        let (store, a, b, _) = try taxi()
+        store.workspace = "taxi"
+        _ = store.addTask("check the payments flow end to end", projectId: nil)
+        let task = try XCTUnwrap(store.tasks.first)
+        XCTAssertNil(task.projectId)
+        XCTAssertTrue(store.canStart(task), "the workspace's task has somewhere to start")
+        try store.launchMorning([task.id!])
+        let session = try XCTUnwrap(store.selectedSession)
+        XCTAssertEqual(session.workspace, "taxi")
+        XCTAssertEqual(Set([session.projectId].compactMap { id in store.projects.first { $0.id == id }?.path } + (session.extraDirs ?? [])),
+                       [a.path, b.path])
+        XCTAssertEqual(store.tasks.first?.sessionId, session.id)
+    }
+
+    func testAProjectThatJoinsLaterCanBeIncluded() throws {
+        let (store, _, _, c) = try taxi()
+        store.newWorkspaceSession("taxi")
+        let id = try XCTUnwrap(store.selectedSessionId)
+        XCTAssertTrue(store.projectsToInclude(in: store.selectedSession!).isEmpty)
+        store.setWorkspace(c.id!, to: "taxi")
+        XCTAssertEqual(store.projectsToInclude(in: store.selectedSession!).map(\.id), [c.id])
+        store.include([c], in: id)
+        XCTAssertTrue(store.selectedSession?.extraDirs?.contains(c.path) ?? false)
+        XCTAssertTrue(store.projectsToInclude(in: store.selectedSession!).isEmpty)
+        try store.createSession(projectId: c.id!, model: nil, prompt: nil)
+        XCTAssertTrue(store.projectsToInclude(in: store.selectedSession!).isEmpty, "a plain session is never offered more folders")
+    }
+
     func testAddedFoldersBringTheirClaudeMd() {
         let env = ClaudeLauncher.environment(base: [:])
         XCTAssertTrue(env.contains("CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1"))

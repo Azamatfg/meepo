@@ -1020,6 +1020,21 @@ private struct StatusBar: View {
             }
             if let session = store.selectedSession, !store.isHomeShown {
                 Text(store.modelLine(of: session))
+                // A workspace session's folders are fixed at its start: projects put in the workspace since can join it.
+                let added = store.projectsToInclude(in: session)
+                if !added.isEmpty, let id = session.id, let workspace = session.workspace {
+                    let names = added.map(\.name).joined(separator: ", ")
+                    Button("+ \(names): include") {
+                        store.confirmation = PixelConfirmation(
+                            title: "Include \(names) in this session?",
+                            message: "\(names) joined \(workspace) after this session started. Claude restarts working in \(added.count == 1 ? "it" : "them") too; --resume keeps the conversation, a turn in progress stops.",
+                            action: "Include"
+                        ) { store.include(added, in: id) }
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Tokens.work)
+                    .help("Joined \(workspace) after this session started")
+                }
             }
             BridgeIssues()
             if store.quitWhenIdle {

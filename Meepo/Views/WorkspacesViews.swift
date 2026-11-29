@@ -19,6 +19,10 @@ struct WorkspaceChip: View {
             if let workspace = store.workspace {
                 Button("New Session for All of \(workspace)") { store.newWorkspaceSession() }
                     .help("Claude in one project of \(workspace), working in all the others too (--add-dir)")
+            } else if !store.workspaceNames.isEmpty {
+                Menu("New Session for All of") {
+                    ForEach(store.workspaceNames, id: \.self) { name in Button(name) { store.newWorkspaceSession(name) } }
+                }
             }
             Button(store.workspaceNames.isEmpty ? "Set Up Workspaces…" : "Workspaces…") { store.isWorkspacesShown = true }
         } label: {

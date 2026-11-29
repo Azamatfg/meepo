@@ -10,7 +10,6 @@ struct SessionsPanel: View {
             if store.projects.isEmpty {
                 Text("No projects yet — add one with + above").font(.caption).foregroundStyle(Tokens.textDim)
             }
-            if !store.workspaceNames.isEmpty { WorkspacePicker() }
             ForEach(store.workspaceProjects) { project in
                 ProjectHeader(project: project, isActive: store.selectedSession?.projectId == project.id) {
                     store.presentNewSession(projectId: project.id)
@@ -18,6 +17,26 @@ struct SessionsPanel: View {
                 .padding(.top, 8)
                 ForEach(store.sessions.filter { $0.projectId == project.id }) { session in
                     SessionRow(session: session, isSelected: session.id == store.selectedSessionId && !store.isHomeShown)
+                }
+            }
+            if let workspace = store.workspace {
+                let outside = store.projects.filter { $0.workspace == nil }
+                // Hidden while a workspace is shown: say so, and let them in with one click.
+                if !outside.isEmpty {
+                    Menu {
+                        ForEach(outside) { project in
+                            Button("Add \(project.name) to \(workspace)") { store.setWorkspace(project.id!, to: workspace) }
+                        }
+                    } label: {
+                        Text("\(outside.count) project\(outside.count == 1 ? "" : "s") in no workspace")
+                            .font(.caption).foregroundStyle(Tokens.textDim)
+                    }
+                    .menuStyle(.button)
+                    .buttonStyle(.plain)
+                    .fixedSize()
+                    .padding(.horizontal, 4)
+                    .padding(.top, 14)
+                    .help(outside.map(\.name).joined(separator: ", ") + " — shown under All projects only")
                 }
             }
             if !store.elsewhere.isEmpty {
@@ -222,32 +241,6 @@ struct SessionLabel: View {
     }
 }
 
-/// One workspace at a time, or all: shown once a project is in one.
-private struct WorkspacePicker: View {
-    @Environment(AppStore.self) private var store
-
-    var body: some View {
-        Menu {
-            Button(store.workspace == nil ? "✓ All" : "All") { store.workspace = nil }
-            Divider()
-            ForEach(store.workspaceNames, id: \.self) { name in
-                Button(name == store.workspace ? "✓ \(name)" : name) { store.workspace = name }
-            }
-            if let workspace = store.workspace {
-                Divider()
-                Button("New Session for All of \(workspace)") { store.newWorkspaceSession() }
-            }
-        } label: {
-            Text((store.workspace ?? "All").uppercased()).font(Fonts.ui(11, weight: .bold)).tracking(1.2)
-        }
-        .menuStyle(.button)
-        .buttonStyle(PixelButtonStyle(compact: true))
-        .fixedSize()
-        .padding(.horizontal, 4)
-        .help("Workspace: the projects shown here and in the tabs. A project's </> menu puts it in one")
-    }
-}
-
 private struct ProjectHeader: View {
     @Environment(AppStore.self) private var store
     let project: Project
@@ -286,8 +279,7 @@ private struct ProjectHeader: View {
                     if project.workspace != nil { Button("No Workspace") { store.setWorkspace(project.id!, to: nil) } }
                 }
                 if let workspace = project.workspace {
-                    // The session's tab shows in that workspace, so switch to it first.
-                    Button("New Session for All of \(workspace)") { store.workspace = workspace; store.newWorkspaceSession() }
+                    Button("New Session for All of \(workspace)") { store.newWorkspaceSession(workspace) }
                 }
                 Divider()
                 Button("Remove from meepo…") {
