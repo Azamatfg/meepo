@@ -247,6 +247,16 @@ private struct ProjectHeader: View {
     let isActive: Bool
     let onNewSession: () -> Void
 
+    /// Names what closes and where its conversations are found again: a folder that's gone can't be added back.
+    static func removeMessage(_ project: Project, sessions: [String]) -> String {
+        let closing = sessions.isEmpty ? "" : "Closes \(sessions.count == 1 ? "its session" : "its \(sessions.count) sessions"): \(sessions.joined(separator: ", ")). "
+        let found = sessions.isEmpty ? "" : " Continue them from New Session → Or continue a past conversation"
+        guard FileManager.default.fileExists(atPath: project.path) else {
+            return closing + "Its folder is gone, so it can't be added again." + (sessions.isEmpty ? "" : found + " → From all projects.")
+        }
+        return closing + "The folder, git and Claude's conversations stay — add it again any time." + (sessions.isEmpty ? "" : found + ".")
+    }
+
     var body: some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
@@ -285,7 +295,7 @@ private struct ProjectHeader: View {
                 Button("Remove from meepo…") {
                     store.confirmation = PixelConfirmation(
                         title: "Remove \(project.name) from meepo?",
-                        message: "Its sessions close. The folder, git and Claude's conversations stay — add it again any time.",
+                        message: Self.removeMessage(project, sessions: store.sessions.filter { $0.projectId == project.id && $0.sshHost == nil }.map(store.displayName)),
                         action: "Remove"
                     ) { store.removeProject(project.id!) }
                 }

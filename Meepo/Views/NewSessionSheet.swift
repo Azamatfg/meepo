@@ -19,15 +19,27 @@ struct NewSessionSheet: View {
     @State private var featureName = ""
     /// Past conversations in the project's folder, newest first; the ones open in Meepo left out.
     @State private var past: [ClaudeImport.ClaudeSession] = []
+    /// Conversations from every folder, not just the project's: a removed project's, a moved or gone folder's.
+    @State private var isAllShown = false
+    /// A whole workspace picked under Project: the session starts in one of its projects and works in all the others.
+    @State private var workspace: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("NEW SESSION").font(Fonts.title(18)).foregroundStyle(Tokens.text)
             FieldRow("Project") {
-                PixelMenu(selection: store.projects.first { $0.id == projectId }?.name ?? "—") {
+                PixelMenu(selection: workspace.map { "All of \($0)" } ?? store.projects.first { $0.id == projectId }?.name ?? "—") {
+                    // A whole workspace: one session across its projects, as "New Session for All of" starts.
+                    ForEach(store.workspaceNames, id: \.self) { name in
+                        let members = store.projects.filter { $0.workspace == name }
+                        if !members.isEmpty {
+                            Button("All of \(name) — \(members.count) project\(members.count == 1 ? "" : "s")") { pick(workspace: name) }
+                        }
+                    }
+                    if !store.workspaceNames.isEmpty { Divider() }
                     // The workspace shown first; the rest stay reachable.
                     ForEach(store.workspaceProjects + store.projects.filter { p in !store.workspaceProjects.contains { $0.id == p.id } }) { project in
-                        Button(project.name) { projectId = project.id }
+                        Button(project.name) { workspace = nil; alsoIn = []; projectId = project.id }
                     }
                 }
             }
@@ -53,7 +65,7 @@ struct NewSessionSheet: View {
                     .frame(width: 260)
                     .help("Tells this session apart from others in the same project; Claude Code shows it too")
             }
-            if store.projects.count > 1 {
+            if store.projects.count > 1, workspace == nil {
                 FieldRow("Also work in") {
                     Menu {
                         // The whole workspace of the project picked, as "New Session for All of" does.
@@ -118,14 +130,25 @@ struct NewSessionSheet: View {
                 .frame(height: 110)
                 .background(Tokens.terminalBg)
                 .sunken()
+            if projectId != nil {
+                HStack {
+                    Text("OR CONTINUE A PAST CONVERSATION").font(.caption).foregroundStyle(Tokens.textDim)
+                    Spacer()
+                    Button(isAllShown ? "This project's" : "From all projects") { isAllShown.toggle() }
+                        .buttonStyle(.plain).font(.caption).foregroundStyle(Tokens.work)
+                        .help("Every folder Claude Code ran in — a project removed from meepo, a folder moved or gone. One picked continues here")
+                }
+            }
             if !past.isEmpty {
-                Text("OR CONTINUE A PAST CONVERSATION").font(.caption).foregroundStyle(Tokens.textDim)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(past, id: \.id) { conversation in
                             Button { resume(conversation) } label: {
                                 HStack {
                                     Text(conversation.title).foregroundStyle(Tokens.text).lineLimit(1)
+                                    if isAllShown, let folder = conversation.folder {
+                                        Text(URL(filePath: folder).lastPathComponent).font(.caption).foregroundStyle(Tokens.textDim).lineLimit(1)
+                                    }
                                     Spacer(minLength: 8)
                                     Text(conversation.date.formatted(.relative(presentation: .named)))
                                         .font(.caption).foregroundStyle(Tokens.textDim)
@@ -134,7 +157,7 @@ struct NewSessionSheet: View {
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .help("claude --resume \(conversation.id)")
+                            .help("claude --resume \(conversation.id)" + (conversation.folder.map { " — started in \($0)" } ?? ""))
                         }
                     }
                 }
@@ -160,7 +183,7 @@ struct NewSessionSheet: View {
         .background(Tokens.grass)
         .pixelFrame(6)
         .onAppear { projectId = store.newSessionProjectId }
-        .task(id: projectId) {
+        .task(id: "\(projectId ?? -1) \(isAllShown)") {
             guard let path = store.projects.first(where: { $0.id == projectId })?.path else {
                 past = []
                 isGit = false
@@ -171,19 +194,31 @@ struct NewSessionSheet: View {
             // SPEC module 5: a second session in the same project defaults to its own worktree.
             useWorktree = isGit && store.sessions.contains { $0.projectId == projectId && $0.sshHost == nil }
             let open = Set(store.sessions.map(\.claudeSessionId))
-            past = await Task.detached { ClaudeImport.claudeSessions(for: path) }.value.filter { !open.contains($0.id) }
+            let all = isAllShown
+            past = await Task.detached { all ? ClaudeImport.allClaudeSessions() : ClaudeImport.claudeSessions(for: path) }.value
+                .filter { !open.contains($0.id) }
         }
     }
 
     /// Opens the conversation in Meepo where it stopped (claude --resume), in the project folder.
     private func resume(_ conversation: ClaudeImport.ClaudeSession) {
-        guard let projectId else { return }
+        guard let projectId, let path = store.projects.first(where: { $0.id == projectId })?.path else { return }
         do {
+            try ClaudeImport.bring(conversation, to: path) // from another folder: resume finds only the folder's own
             try store.createSession(projectId: projectId, model: nil, prompt: nil, resuming: conversation.id)
             dismiss()
         } catch {
             self.error = error.localizedDescription
         }
+    }
+
+    /// Starts in the project of the tab shown when it's in the workspace, else its first; the others as --add-dir.
+    private func pick(workspace name: String) {
+        let members = store.projects.filter { $0.workspace == name }
+        guard let home = members.first(where: { $0.id == store.selectedSession?.projectId }) ?? members.first else { return }
+        workspace = name
+        projectId = home.id
+        alsoIn = Set(members.filter { $0.id != home.id }.map(\.path))
     }
 
     /// What runs the spec interview in this project (`meepo:spec`, or the project's own /spec); nil hides Size.
@@ -199,8 +234,11 @@ struct NewSessionSheet: View {
                                     prompt: Stage.firstPrompt(prompt.trimmingCharacters(in: .whitespacesAndNewlines),
                                                               size: size, spec: specCommand),
                                     effort: effort.isEmpty ? nil : effort,
-                                    worktree: useWorktree ? featureName : nil, name: name,
-                                    extraDirs: store.projects.filter { alsoIn.contains($0.path) && $0.id != projectId }.map(\.path))
+                                    worktree: useWorktree ? featureName : nil,
+                                    name: name.trimmingCharacters(in: .whitespaces).isEmpty ? workspace.map { "\($0) · workspace" } : name,
+                                    extraDirs: store.projects.filter { alsoIn.contains($0.path) && $0.id != projectId }.map(\.path),
+                                    workspace: workspace)
+            if let workspace, let id = store.selectedSessionId { store.setGroup(id, to: workspace) }
             dismiss()
         } catch {
             self.error = error.localizedDescription

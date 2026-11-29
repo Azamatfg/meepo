@@ -55,6 +55,28 @@ final class ClaudeImportTests: XCTestCase {
         XCTAssertEqual(list.map(\.title), ["Fix login", "Set up CI"])
     }
 
+    /// A conversation of a folder that's gone (2026-11-29: career merged into business, then removed from meepo)
+    /// is found under "all projects" and continues in the project picked.
+    func testAConversationFromAGoneFolderContinuesInAnotherProject() throws {
+        let home = tmp.appending(path: ".claude")
+        try transcript(cwd: "/Users/a/career", id: "ws", age: 60, title: "personal · workspace")
+        try transcript(cwd: "/work/app", id: "app", age: 600, title: "Fix login")
+        let extras = home.appending(path: "projects/\(ClaudeImport.claudeFolderName(for: "/Users/a/career"))/ws/subagents")
+        try FileManager.default.createDirectory(at: extras, withIntermediateDirectories: true)
+        XCTAssertTrue(ClaudeImport.claudeSessions(for: "/Users/a/business", claudeHome: home).isEmpty, "its own folder doesn't have it")
+
+        let all = ClaudeImport.allClaudeSessions(claudeHome: home)
+        XCTAssertEqual(all.map(\.id), ["ws", "app"])
+        XCTAssertEqual(all.first?.folder, "/Users/a/career")
+        try ClaudeImport.bring(all[0], to: "/Users/a/business", claudeHome: home)
+        XCTAssertEqual(ClaudeImport.claudeSessions(for: "/Users/a/business", claudeHome: home).map(\.title), ["personal · workspace"],
+                       "now claude --resume finds it there")
+        let business = home.appending(path: "projects/\(ClaudeImport.claudeFolderName(for: "/Users/a/business"))")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: business.appending(path: "ws/subagents").path), "its subagents come along")
+        XCTAssertEqual(ClaudeImport.claudeSessions(for: "/Users/a/career", claudeHome: home).map(\.id), ["ws"], "the original stays")
+        XCTAssertEqual(ClaudeImport.allClaudeSessions(claudeHome: home).map(\.id), ["ws", "app"], "the copy isn't listed twice")
+    }
+
     /// Real names from ~/.claude/projects (2026-09-24).
     func testClaudeFolderNamesMatchClaudeCode() {
         XCTAssertEqual(ClaudeImport.claudeFolderName(for: "/Users/Azamat/.meepo"), "-Users-Azamat--meepo")

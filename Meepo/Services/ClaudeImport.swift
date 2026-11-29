@@ -79,6 +79,60 @@ enum ClaudeImport {
         let id: String
         let title: String
         let date: Date
+        /// Listed from every folder: the transcript, and where claude ran it.
+        var file: URL? = nil
+        var folder: String? = nil
+    }
+
+    /// Conversations from every folder Claude Code ran in, newest first — a project removed from meepo, a folder
+    /// moved or gone — for NEW SESSION's "all projects". One copied to another folder is listed once.
+    static func allClaudeSessions(limit: Int = 40,
+                                  claudeHome: URL = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".claude")) -> [ClaudeSession] {
+        let fm = FileManager.default
+        let dirs = (try? fm.contentsOfDirectory(at: claudeHome.appending(path: "projects"), includingPropertiesForKeys: nil)) ?? []
+        let files: [URL] = dirs.flatMap { dir -> [URL] in
+            let listed = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+            return listed.filter { $0.pathExtension == "jsonl" }
+        }
+        let dated: [(file: URL, date: Date)] = files.map { file in
+            (file, (try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast)
+        }
+        var seen = Set<String>()
+        var result: [ClaudeSession] = []
+        for (file, date) in dated.sorted(by: { $0.date > $1.date }) where result.count < limit {
+            let id = file.deletingPathExtension().lastPathComponent
+            guard seen.insert(id).inserted else { continue }
+            result.append(ClaudeSession(id: id, title: title(of: file) ?? "Untitled", date: date, file: file, folder: cwd(of: file)))
+        }
+        return result
+    }
+
+    /// Where the conversation started: the first `cwd` in its transcript.
+    static func cwd(of file: URL) -> String? {
+        guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
+        defer { try? handle.close() }
+        let head = String(decoding: (try? handle.read(upToCount: 256_000)) ?? Data(), as: UTF8.self)
+        for line in head.split(separator: "\n") where line.contains("\"cwd\"") {
+            if let object = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
+               let cwd = object["cwd"] as? String { return cwd }
+        }
+        return nil
+    }
+
+    /// `claude --resume` finds a conversation only among the folder's own: a copy goes there (its subagent and
+    /// tool-result folder too). The original stays where it was.
+    static func bring(_ conversation: ClaudeSession, to path: String,
+                      claudeHome: URL = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".claude")) throws {
+        guard let file = conversation.file else { return }
+        let fm = FileManager.default
+        let dir = claudeHome.appending(path: "projects/\(claudeFolderName(for: path))")
+        guard file.deletingLastPathComponent().standardizedFileURL != dir.standardizedFileURL else { return }
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        let target = dir.appending(path: file.lastPathComponent)
+        if !fm.fileExists(atPath: target.path) { try fm.copyItem(at: file, to: target) }
+        let extras = file.deletingPathExtension()
+        let extrasTarget = dir.appending(path: extras.lastPathComponent)
+        if fm.fileExists(atPath: extras.path), !fm.fileExists(atPath: extrasTarget.path) { try fm.copyItem(at: extras, to: extrasTarget) }
     }
 
     /// Claude Code keeps a project's transcripts in ~/.claude/projects/<path, every non [A-Za-z0-9] as "-">;
