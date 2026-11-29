@@ -233,6 +233,10 @@ private struct WorkspacePicker: View {
             ForEach(store.workspaceNames, id: \.self) { name in
                 Button(name == store.workspace ? "✓ \(name)" : name) { store.workspace = name }
             }
+            if let workspace = store.workspace {
+                Divider()
+                Button("New Session for All of \(workspace)") { store.newWorkspaceSession() }
+            }
         } label: {
             Text((store.workspace ?? "All").uppercased()).font(Fonts.ui(11, weight: .bold)).tracking(1.2)
         }
@@ -280,6 +284,10 @@ private struct ProjectHeader: View {
                     Button("New Workspace…") { store.namingWorkspaceProjectId = project.id }
                     Button("Workspaces…") { store.isWorkspacesShown = true }
                     if project.workspace != nil { Button("No Workspace") { store.setWorkspace(project.id!, to: nil) } }
+                }
+                if let workspace = project.workspace {
+                    // The session's tab shows in that workspace, so switch to it first.
+                    Button("New Session for All of \(workspace)") { store.workspace = workspace; store.newWorkspaceSession() }
                 }
                 Divider()
                 Button("Remove from meepo…") {
