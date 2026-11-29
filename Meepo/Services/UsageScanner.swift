@@ -44,11 +44,16 @@ enum UsageScanner {
         if parsed.badLines > 0 { log.notice("\(url.lastPathComponent, privacy: .public): skipped \(parsed.badLines) unreadable lines") }
         guard parsed.consumed > 0 else { return 0 }
         let blocks = parseBlocks(data.prefix(parsed.consumed))
+        let calls = parseMcpCalls(data.prefix(parsed.consumed))
         let ids = Array(Set(parsed.records.map(\.claudeSessionId)))
         let (added, own) = try db.write { db in
             let before = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM usageRecord") ?? 0
             for record in parsed.records { try upsert(record, db) }
             for block in blocks { try insert(block, db) }
+            for call in calls {
+                try db.execute(sql: "INSERT OR IGNORE INTO mcpCall (toolUseId, server, cwd, createdAt) VALUES (?, ?, ?, ?)",
+                               arguments: [call.toolUseId, call.server, call.cwd, call.createdAt])
+            }
             let added = (try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM usageRecord") ?? 0) - before
             try db.execute(sql: "INSERT OR REPLACE INTO scanState (path, offset) VALUES (?, ?)",
                            arguments: [url.path, offset + parsed.consumed])
@@ -101,6 +106,32 @@ enum UsageScanner {
             let hook = URL(filePath: String(match.2)).lastPathComponent
             let reason = match.3.split(separator: "\n").first.map(String.init) ?? ""
             return Block(claudeSessionId: sessionId, createdAt: createdAt, summary: "\(match.1) blocked by \(hook): \(reason)")
+        }
+    }
+
+    struct McpCall: Equatable {
+        let toolUseId: String
+        /// As in the tool's name `mcp__<server>__<tool>`: `claude_ai_Gmail`, `plugin_vercel_vercel`.
+        let server: String
+        let cwd: String
+        let createdAt: Date
+    }
+
+    /// Claude's tool_use blocks only: attachment lines list every tool's name too, and aren't calls.
+    static func parseMcpCalls(_ data: Data) -> [McpCall] {
+        let marker = Data(#""name":"mcp__"#.utf8)
+        return data.split(separator: UInt8(ascii: "\n")).flatMap { line -> [McpCall] in
+            guard line.range(of: marker) != nil,
+                  let object = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+                  object["type"] as? String == "assistant",
+                  let createdAt = (object["timestamp"] as? String).flatMap(date),
+                  let content = (object["message"] as? [String: Any])?["content"] as? [[String: Any]] else { return [] }
+            return content.compactMap { block in
+                guard block["type"] as? String == "tool_use", let id = block["id"] as? String,
+                      let name = block["name"] as? String, name.hasPrefix("mcp__"),
+                      let server = name.dropFirst(5).components(separatedBy: "__").first, !server.isEmpty else { return nil }
+                return McpCall(toolUseId: id, server: server, cwd: object["cwd"] as? String ?? "", createdAt: createdAt)
+            }
         }
     }
 

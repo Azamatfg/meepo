@@ -306,6 +306,19 @@ enum AppDatabase {
             }
         }
 
+        // MCP calls from the transcripts: which servers a project actually uses (Context → MCP SERVERS).
+        migrator.registerMigration("v33-mcp-calls") { db in
+            try db.create(table: "mcpCall") { t in
+                t.primaryKey("toolUseId", .text)
+                t.column("server", .text).notNull()
+                t.column("cwd", .text).notNull()
+                t.column("createdAt", .datetime).notNull()
+            }
+            try db.create(index: "mcpCall_server", on: "mcpCall", columns: ["server", "createdAt"])
+            // Read every transcript once more for the calls already scanned past; usage and blocks don't double.
+            try db.execute(sql: "DELETE FROM scanState")
+        }
+
         return migrator
     }
 }

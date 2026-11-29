@@ -12,6 +12,8 @@ struct ContextPanel: View {
     @State private var isNewRuleShown = false
     @State private var ruleName = ""
     @State private var isAllMemoryShown = false
+    /// How often the session's folder calls each MCP server, and which are off there.
+    @State private var mcp: McpServers.Snapshot?
 
     var body: some View {
         if let session = store.selectedSession, let id = session.id {
@@ -37,7 +39,7 @@ struct ContextPanel: View {
                         }
                     }
                     if !usage.mcp.isEmpty {
-                        section("MCP SERVERS") { ForEach(usage.mcp, id: \.server) { row($0.server, $0.tokens, of: usage) } }
+                        section("MCP SERVERS") { ForEach(usage.mcp, id: \.server) { mcpRow($0.server, $0.tokens, of: usage, folder: store.workdir(of: session)) } }
                     }
                 } else {
                     dim("Measured after Claude's next answer in this session. A session started before this meepo version needs a restart.")
@@ -48,6 +50,7 @@ struct ContextPanel: View {
             // Read again when the session, or what it measured and loaded, changes.
             .task(id: "\(id) \(store.contextUsage[id]?.tokens ?? 0) \(store.loadedInstructions[id]?.count ?? 0) \(revision)") {
                 sources = await store.readSources(of: session)
+                mcp = await readMcp(of: session)
             }
         } else {
             dim("Select a session to see its context.")
@@ -187,6 +190,60 @@ struct ContextPanel: View {
         case let .paths(paths): "when reading \(paths.joined(separator: ", "))" + (item.isLoaded ? " · loaded" : "")
         case .nested: "when reading files in its folder" + (item.isLoaded ? " · loaded" : "")
         }
+    }
+
+    // MARK: MCP
+
+    private var claudeConfig: URL { store.claudeHome.deletingLastPathComponent().appending(path: ".claude.json") }
+
+    private func readMcp(of session: Session) async -> McpServers.Snapshot? {
+        guard let folder = store.workdir(of: session) else { return nil }
+        let (config, db) = (claudeConfig, store.db)
+        return await Task.detached { McpServers.snapshot(folder: folder, config: config, in: db) }.value
+    }
+
+    /// Tokens, then how often this folder calls it; one unused for `quietDays` offers to turn it off here.
+    private func mcpRow(_ server: String, _ tokens: Int, of usage: ContextUsage, folder: String?) -> some View {
+        let stat = mcp?.stats[server]
+        let isOff = mcp?.off.contains(server) ?? false
+        let isQuiet = mcp?.isQuiet(server) ?? false
+        let name = mcp.flatMap { McpServers.configName(of: server, in: $0) }
+        return VStack(alignment: .leading, spacing: 0) {
+            row(server, tokens, of: usage)
+            if let mcp {
+                HStack(spacing: 6) {
+                    Text(isOff ? "off here · gone from the next session"
+                         : Self.calls(stat, quietDays: McpServers.quietDays, isLongEnough: mcp.isLongEnough))
+                        .font(.caption).foregroundStyle(isQuiet && !isOff ? Tokens.need : Tokens.textDim).lineLimit(1)
+                    Spacer(minLength: 4)
+                    if isQuiet, !isOff, let name, let folder {
+                        Button("TURN OFF") { confirmTurnOff(server, name: name, tokens: tokens, folder: folder) }
+                            .buttonStyle(PixelButtonStyle(compact: true))
+                            .help("As /mcp does: off in this folder from its next session; /mcp turns it back on")
+                    }
+                }
+            }
+        }
+    }
+
+    private func confirmTurnOff(_ server: String, name: String, tokens: Int, folder: String) {
+        store.confirmation = PixelConfirmation(
+            title: "Turn off \(server) here?",
+            message: "Not called here in \(McpServers.quietDays) days. From the next session in \(Self.shortPath(folder)) its tools are gone (≈\(TokenFormat.short(tokens)) of context); sessions running now keep it. /mcp turns it back on."
+                + (name.hasPrefix("claude.ai ") ? " To remove the connector from your account: claude.ai → Settings → Connectors." : ""),
+            action: "Turn Off"
+        ) {
+            do {
+                try McpServers.turnOff(name, in: folder, config: claudeConfig)
+                revision += 1
+            } catch { store.bridgeError = error.localizedDescription }
+        }
+    }
+
+    static func calls(_ stat: McpServers.Stat?, quietDays: Int, isLongEnough: Bool) -> String {
+        if let stat, stat.recent > 0 { return "\(stat.recent) call\(stat.recent == 1 ? "" : "s") here in \(quietDays) days" }
+        if let last = stat?.last { return "not called here since \(last.formatted(.dateTime.month(.abbreviated).day()))" }
+        return isLongEnough ? "not called here in \(quietDays) days" : "no calls here yet"
     }
 
     private func section(_ title: String, @ViewBuilder _ rows: () -> some View) -> some View {
