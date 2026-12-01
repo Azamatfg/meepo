@@ -21,7 +21,7 @@ struct WorkHome: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(t("This week", "Эта неделя") + (store.workspace.map { " · \($0)" } ?? "")).font(Fonts.ui(36, weight: .bold))
+                    Text(t("This week", "Эта неделя") + (store.workspace.map { " · \($0)" } ?? "")).font(Fonts.ui(36, weight: .medium))
                     if let facts { Text(SetupMap.summary(facts)).font(Fonts.ui(16)).foregroundStyle(Tokens.textDim) }
                     // The review reads every project: its summary is the whole week's, shown with All.
                     if store.workspace == nil, let summary = review?.summary {
@@ -65,7 +65,7 @@ struct WorkHome: View {
         let steps = SetupMap.steps(facts).filter { !isInTasks($0.task) }
         let tips = (review?.claudeCode ?? []).filter { !isInTasks($0.tryThis) }
         return VStack(alignment: .leading, spacing: 10) {
-            label(t("NEXT STEPS", "СЛЕДУЮЩИЕ ШАГИ"))
+            label(t("Next steps", "Следующие шаги"))
             if let noticed = store.visibleSuggestions.first { NoticedRow(suggestion: noticed, isCard: true) }
             ForEach(steps, id: \.title) { step in
                 card(title: step.title, why: step.evidence, task: step.task)
@@ -87,7 +87,7 @@ struct WorkHome: View {
                 Text(task).font(Fonts.ui(13)).foregroundStyle(Tokens.work).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            Button(added.contains(task) ? t("IN TASKS", "В ЗАДАЧАХ") : t("TO TASKS", "В ЗАДАЧИ")) {
+            Button(added.contains(task) ? t("In tasks", "В задачах") : t("To tasks", "В задачи")) {
                 if store.addTask(task, projectId: nil) != nil { added.insert(task) }
             }
             .buttonStyle(PixelButtonStyle(compact: true, isPrimary: !added.contains(task)))
@@ -103,11 +103,11 @@ struct WorkHome: View {
 
     private func setup(_ facts: SetupFacts) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            label(t("YOUR CLAUDE CODE SETUP", "ТВОЙ СЕТАП CLAUDE CODE"))
+            label(t("Your Claude Code setup", "Твой сетап Claude Code"))
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(SetupMap.levels(facts), id: \.name) { level in
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(level.name).font(Fonts.ui(14, weight: .bold))
+                        Text(level.name).font(Fonts.ui(14, weight: .medium))
                         ForEach(level.items, id: \.name) { item in
                             HStack(alignment: .top, spacing: 6) {
                                 Image(systemName: Self.symbol(item.state)).foregroundStyle(Self.color(item.state))
@@ -148,11 +148,11 @@ struct WorkHome: View {
     private var principlesSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                label(t("HOW THE BEST WORK — AND YOU", "КАК РАБОТАЮТ ЛУЧШИЕ — И ТЫ"))
+                label(t("How the best work — and you", "Как работают лучшие — и ты"))
                 if isReviewing { Text(t("Claude is reading your week…", "Claude читает твою неделю…")).font(.caption).foregroundStyle(Tokens.textDim) }
                 Spacer()
                 if !isReviewing, review != nil {
-                    Button(t("AGAIN", "ЕЩЁ РАЗ")) { start() }.buttonStyle(PixelButtonStyle(compact: true))
+                    Button(t("Again", "Ещё раз")) { start() }.buttonStyle(PixelButtonStyle(compact: true))
                         .help("Research again: how strong engineers work, then your projects — Opus, a few minutes")
                 }
             }
@@ -161,11 +161,11 @@ struct WorkHome: View {
                    "Claude Opus раз в неделю: сначала изучает, как работают сильные инженеры и исследователи и почему (их собственные тексты, со ссылками), потом читает твои самые активные проекты (только чтение) и советует из этих принципов. Это второе мнение, а не приговор."))
                 .font(.caption).foregroundStyle(Tokens.textDim).fixedSize(horizontal: false, vertical: true)
             ForEach((review?.principles ?? []).filter { !isInTasks($0.step) }, id: \.name) { principle in
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(principle.name).font(Fonts.ui(16, weight: .semibold))
                         Spacer(minLength: 8)
-                        Button(added.contains(principle.step) ? t("IN TASKS", "В ЗАДАЧАХ") : t("TO TASKS", "В ЗАДАЧИ")) {
+                        Button(added.contains(principle.step) ? t("In tasks", "В задачах") : t("To tasks", "В задачи")) {
                             if store.addTask(principle.step, projectId: nil) != nil { added.insert(principle.step) }
                         }
                         .buttonStyle(PixelButtonStyle(compact: true, isPrimary: !added.contains(principle.step)))
@@ -174,7 +174,7 @@ struct WorkHome: View {
                     Text(principle.who).font(Fonts.ui(12, weight: .semibold)).foregroundStyle(Tokens.textDim)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(principle.why).font(Fonts.ui(13)).fixedSize(horizontal: false, vertical: true)
-                    (Text(t("In your work: ", "У тебя: ")).bold() + Text(principle.inYourWork))
+                    (Text(t("In your work: ", "У тебя: ")).fontWeight(.medium) + Text(principle.inYourWork))
                         .font(Fonts.ui(13)).foregroundStyle(Tokens.textDim).fixedSize(horizontal: false, vertical: true)
                     Text(principle.step).font(Fonts.ui(13)).foregroundStyle(Tokens.work).fixedSize(horizontal: false, vertical: true)
                     if let url = URL(string: principle.source), url.scheme?.hasPrefix("http") == true {
@@ -191,15 +191,15 @@ struct WorkHome: View {
     /// The review's calls on tools and practices for the projects shown, beside the setup map.
     private var stackSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if !techHere.isEmpty { label(t("TOOLS AND PRACTICES FOR YOUR PROJECTS", "ИНСТРУМЕНТЫ И ПРАКТИКИ ДЛЯ ТВОИХ ПРОЕКТОВ")) }
+            if !techHere.isEmpty { label(t("Tools and practices for your projects", "Инструменты и практики для твоих проектов")) }
             ForEach(techHere, id: \.title) { tech in
                 HStack(alignment: .top, spacing: 12) {
-                    Text((facts?.isRussian == true ? ["now": "сейчас", "not yet": "рано", "drop it": "убрать"][tech.verdict] ?? tech.verdict : tech.verdict).uppercased())
-                        .font(Fonts.ui(10, weight: .bold)).tracking(1)
+                    Text((facts?.isRussian == true ? ["now": "сейчас", "not yet": "рано", "drop it": "убрать"][tech.verdict] ?? tech.verdict : tech.verdict))
+                        .font(Fonts.label)
                         .foregroundStyle(tech.verdict == "now" ? Tokens.work : tech.verdict == "drop it" ? Tokens.need : Tokens.textDim)
                         .frame(width: 64, alignment: .leading)
-                        .padding(.top, 3)
-                    VStack(alignment: .leading, spacing: 3) {
+                        .padding(.top, 4)
+                    VStack(alignment: .leading, spacing: 4) {
                         Text("\(tech.project) · \(tech.title)").font(Fonts.ui(15, weight: .semibold))
                             .fixedSize(horizontal: false, vertical: true)
                         if let principle = tech.principle, !principle.isEmpty {
@@ -229,7 +229,7 @@ struct WorkHome: View {
     }
 
     private func label(_ text: String) -> some View {
-        Text(text).font(Fonts.ui(11, weight: .bold)).tracking(1.4).foregroundStyle(Tokens.textDim)
+        Text(text).font(Fonts.label).foregroundStyle(Tokens.textDim)
     }
 
     private func start() {

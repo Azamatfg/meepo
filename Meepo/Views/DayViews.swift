@@ -14,16 +14,16 @@ struct TasksView: View {
                     .textFieldStyle(.plain)
                     .font(Fonts.mono(12))
                     .foregroundStyle(Tokens.text)
-                    .padding(5)
+                    .padding(4)
                     .background(Tokens.terminalBg)
                     .sunken()
                     .onSubmit(add)
-                Button("ADD", action: add).buttonStyle(PixelButtonStyle())
+                Button("Add", action: add).buttonStyle(PixelButtonStyle())
             }
             .padding(8)
             List {
                 ForEach(groups, id: \.title) { group in
-                    Text(group.title.uppercased()).font(Fonts.title(16)).foregroundStyle(Tokens.text)
+                    Text(group.title).font(Fonts.title(16)).foregroundStyle(Tokens.text)
                         .listRowBackground(Tokens.dirt)
                     ForEach(group.tasks) { task in
                         TaskRow(task: task, isExpanded: expanded == task.id) {
@@ -116,11 +116,11 @@ private struct TaskRow: View {
                     .textFieldStyle(.plain).font(.caption).foregroundStyle(Tokens.text)
                     .padding(4).background(Tokens.terminalBg).sunken()
                     .onSubmit(addLink)
-                Button("+ LINK", action: addLink)
-                Button("+ FILE") { isPickingFile = true }
-                Button("+ SHOT") { Task { await addScreenshot() } }
+                Button("+ Link", action: addLink)
+                Button("+ File") { isPickingFile = true }
+                Button("+ Shot") { Task { await addScreenshot() } }
                     .help("Select an area; the image stays with the task until it is deleted")
-                Button("DELETE") { store.deleteTask(task.id!) }
+                Button("Delete") { store.deleteTask(task.id!) }
             }
             .buttonStyle(PixelButtonStyle())
         }
@@ -163,9 +163,9 @@ struct TasksSheet: View {
         } else {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("TASKS").font(Fonts.title(18)).foregroundStyle(Tokens.text)
+                    Text("Tasks").font(Fonts.title(18)).foregroundStyle(Tokens.text)
                     Spacer()
-                    Button("MORNING START") { isMorning = true }
+                    Button("Morning start") { isMorning = true }
                         .help("Pick open tasks and start a session for each")
                     Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
                 }
@@ -191,7 +191,7 @@ struct MorningView: View {
     var body: some View {
         let open = store.tasks.filter(\.isActive)
         VStack(alignment: .leading, spacing: 10) {
-            Text("MORNING").font(Fonts.title(18)).foregroundStyle(Tokens.text)
+            Text("Morning").font(Fonts.title(18)).foregroundStyle(Tokens.text)
             if let brief {
                 if !brief.isEmpty { BriefSection(items: brief) }
             } else {
@@ -203,7 +203,7 @@ struct MorningView: View {
                 TextEditor(text: $pasted)
                     .font(Fonts.mono(12)).foregroundStyle(Tokens.text).scrollContentBackground(.hidden)
                     .frame(height: 80).padding(4).background(Tokens.terminalBg).sunken()
-                Button("ADD") {
+                Button("Add") {
                     for line in AppStore.taskLines(pasted) {
                         if let task = store.addTask(line, projectId: store.guessProject(for: line)), let id = task.id { selected.insert(id) }
                     }
@@ -225,7 +225,7 @@ struct MorningView: View {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 let ready = open.filter { selected.contains($0.id!) && $0.projectId != nil }
-                Button("START \(ready.count) SESSIONS") {
+                Button("Start \(ready.count) sessions") {
                     try? store.launchMorning(ready.compactMap(\.id))
                     dismiss()
                 }
@@ -252,7 +252,7 @@ private struct BriefSection: View {
     var body: some View {
         let projects = items.map(\.project).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
         VStack(alignment: .leading, spacing: 4) {
-            Text("SINCE LAST ANSWER").font(Fonts.title(12)).foregroundStyle(Tokens.text)
+            Text("Since last answer").font(Fonts.title(12)).foregroundStyle(Tokens.text)
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(projects, id: \.self) { project in
@@ -286,7 +286,7 @@ private struct BriefSection: View {
                     Link("↗", destination: url).foregroundStyle(Tokens.screen)
                 }
                 if let id = item.sessionId {
-                    Button("OPEN") { store.selectedSessionId = id; dismiss() }.buttonStyle(PixelButtonStyle())
+                    Button("Open") { store.selectedSessionId = id; dismiss() }.buttonStyle(PixelButtonStyle())
                 }
             }
             ForEach(Array(item.lines.prefix(3).enumerated()), id: \.offset) { _, line in
@@ -336,9 +336,9 @@ struct DayView: View {
         let text = days.map { AppStore.dayText($0) } ?? ""
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("DAY").font(Fonts.title(18)).foregroundStyle(Tokens.text)
+                Text("Day").font(Fonts.title(18)).foregroundStyle(Tokens.text)
                 Spacer()
-                Button("COPY") {
+                Button("Copy") {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(text, forType: .string)
                 }

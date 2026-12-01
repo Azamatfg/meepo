@@ -26,10 +26,10 @@ struct WorkspaceChip: View {
             }
             Button(store.workspaceNames.isEmpty ? "Set Up Workspaces…" : "Workspaces…") { store.isWorkspacesShown = true }
         } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: 4) {
                 Circle().fill(store.workspace == nil ? Tokens.idle : Tokens.work).frame(width: 7, height: 7)
                 Text(store.workspace ?? "All projects").font(Fonts.ui(13, weight: .semibold)).lineLimit(1)
-                Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(Tokens.textDim)
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .medium)).foregroundStyle(Tokens.textDim)
             }
             .padding(.horizontal, 10)
             .frame(height: 28)
@@ -69,7 +69,7 @@ struct WorkspacesSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("Workspaces").font(Fonts.ui(22, weight: .bold))
+                Text("Workspaces").font(Fonts.ui(22, weight: .medium))
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(PixelButtonStyle(isPrimary: true))
             }
@@ -83,7 +83,7 @@ struct WorkspacesSheet: View {
             }
             .frame(minHeight: 380)
         }
-        .padding(22)
+        .padding(24)
         .frame(width: 720, height: 600)
         .paperSheet()
         .onAppear { selected = selected ?? store.workspace ?? names.first }
@@ -98,7 +98,7 @@ struct WorkspacesSheet: View {
                 Text("Suggested: " + offered.keys.sorted().map { "\($0) (\(offered[$0]!.joined(separator: ", ")))" }.joined(separator: "; "))
                     .font(Fonts.ui(13)).lineLimit(2)
                 Spacer()
-                Button("APPLY") {
+                Button("Apply") {
                     for (name, members) in offered {
                         for project in store.projects where members.contains(project.name) { store.setWorkspace(project.id!, to: name) }
                     }
@@ -171,7 +171,7 @@ struct WorkspacesSheet: View {
                                     }
                                     Spacer()
                                 }
-                                .padding(.vertical, 5)
+                                .padding(.vertical, 4)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)

@@ -41,7 +41,7 @@ private struct ChoosePath: View {
     var body: some View {
         VStack(spacing: 18) {
             HStack { Spacer(); Button("Skip") { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(PixelButtonStyle(compact: true)) }
-            Text("You describe. Claude Code builds.").font(Fonts.ui(40, weight: .bold)).multilineTextAlignment(.center)
+            Text("You describe. Claude Code builds.").font(Fonts.ui(40, weight: .medium)).multilineTextAlignment(.center)
             Text("meepo keeps every Claude Code session on track. How do you want to start?")
                 .font(Fonts.ui(17)).foregroundStyle(Tokens.textDim)
             HStack(alignment: .top, spacing: 18) {
@@ -69,7 +69,7 @@ private struct ChoosePath: View {
     private func card(_ title: String, _ subtitle: String, _ points: [String], _ action: String,
                       perform: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(Fonts.ui(24, weight: .bold))
+            Text(title).font(Fonts.ui(24, weight: .medium))
             Text(subtitle).foregroundStyle(Tokens.textDim).fixedSize(horizontal: false, vertical: true)
             ForEach(points, id: \.self) { point in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -80,7 +80,7 @@ private struct ChoosePath: View {
             Spacer(minLength: 12)
             Button(action, action: perform).buttonStyle(PixelButtonStyle(large: true, isPrimary: true))
         }
-        .padding(22)
+        .padding(24)
         .frame(maxWidth: .infinity, maxHeight: 360, alignment: .topLeading)
         .background(Tokens.raised, in: RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.line))
@@ -100,10 +100,10 @@ private struct Step<Content: View>: View {
         HStack(alignment: .top, spacing: 14) {
             ZStack {
                 Circle().fill(isDone ? Tokens.work : Tokens.ghost).frame(width: 28, height: 28)
-                Text(isDone ? "✓" : "\(number)").font(Fonts.ui(14, weight: .bold)).foregroundStyle(isDone ? Tokens.raised : Tokens.text)
+                Text(isDone ? "✓" : "\(number)").font(Fonts.ui(14, weight: .medium)).foregroundStyle(isDone ? Tokens.raised : Tokens.text)
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text(title).font(Fonts.ui(18, weight: .bold))
+                Text(title).font(Fonts.ui(18, weight: .medium))
                 content
             }
             Spacer(minLength: 0)
@@ -181,7 +181,7 @@ private struct BridgeStep: View {
             if store.isBridgeInstalled {
                 Text("On. Remove it any time: meepo menu → Remove Hook Bridge.").foregroundStyle(Tokens.work)
             } else {
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text("What this changes:").font(Fonts.ui(13, weight: .semibold))
                     Text("• ~/.claude/settings.json gets \(BridgeInstaller.events.count) hook entries that call ~/.meepo/bin/meepo-bridge.sh")
                     Text("• your own hooks and settings stay as they are; a backup goes to ~/.meepo/backups")
@@ -201,7 +201,7 @@ private struct Header: View {
     var body: some View {
         HStack {
             Button("← Back", action: back).buttonStyle(PixelButtonStyle(compact: true))
-            Text(title).font(Fonts.ui(26, weight: .bold)).padding(.leading, 8)
+            Text(title).font(Fonts.ui(26, weight: .medium)).padding(.leading, 8)
             Spacer()
         }
     }
@@ -284,7 +284,7 @@ private struct NewcomerSetup: View {
                         } else {
                             Text("Guided mode is \(store.guidedMode ? "on" : "off"). Switch it in ≡ → Guided mode.")
                         }
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: 4) {
                             Text("• Claude explains what it does and why (Claude Code's Explanatory style)")
                             Text("• it asks first before pushing code, deleting folders, using sudo, publishing, or editing .env secrets")
                             Text("• only in meepo's sessions; turn it off later in ≡ → Guided mode")

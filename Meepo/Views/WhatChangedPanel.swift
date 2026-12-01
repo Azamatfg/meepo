@@ -24,7 +24,7 @@ struct WhatChangedPanel: View {
                     }
                     ForEach(blocks, id: \.repo?.path) { repo, units in
                         if blocks.count > 1, let repo {
-                            Text(repo.name).font(Fonts.ui(14, weight: .bold))
+                            Text(repo.name).font(Fonts.ui(14, weight: .medium))
                         }
                         if repo == nil, !units.isEmpty {
                             Text("This folder isn't in git, so meepo can't tell what was sent — here are your requests.")
@@ -101,11 +101,11 @@ private struct UnitBlock: View {
     // MARK: Header — "Sent to GitHub · 11:53 · 2 commits to master", then what it was
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: isOpen ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .bold))
+                Image(systemName: isOpen ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .medium))
                     .foregroundStyle(Tokens.textDim).frame(width: 10)
-                Text(kicker).font(Fonts.ui(11, weight: .bold)).tracking(0.6)
+                Text(kicker).font(Fonts.label)
                     .foregroundStyle(isPending ? Tokens.need : Tokens.work).lineLimit(1)
                 Spacer(minLength: 0)
             }
@@ -126,17 +126,17 @@ private struct UnitBlock: View {
         switch unit.kind {
         case .sent(let send):
             let count = "\(send.commits.count) commit\(send.commits.count == 1 ? "" : "s") to \(repo?.upstreamBranch ?? "")"
-            return ["Sent to \(repo?.host ?? "the remote")", Work.when(send.at), count].joined(separator: " · ").uppercased()
+            return ["Sent to \(repo?.host ?? "the remote")", Work.when(send.at), count].joined(separator: " · ")
         case .committed(let commit):
             return ["Committed", Work.when(commit.date), repo?.hasRemote == true ? "not sent" : nil].compactMap { $0 }
-                .joined(separator: " · ").uppercased()
+                .joined(separator: " · ")
         case .now:
             let pending = repo.map { Work.pending([$0]) } ?? []
             // Requests since the last push that changed nothing git sees (questions, checks): nothing waits to be sent.
-            guard !pending.isEmpty else { return ["Nothing to send", requests].compactMap { $0 }.joined(separator: " · ").uppercased() }
-            return (["Not sent yet"] + pending).joined(separator: " · ").uppercased()
+            guard !pending.isEmpty else { return ["Nothing to send", requests].compactMap { $0 }.joined(separator: " · ") }
+            return (["Not sent yet"] + pending).joined(separator: " · ")
         case .requests:
-            return "\(unit.runs.count) request\(unit.runs.count == 1 ? "" : "s") this week".uppercased()
+            return "\(unit.runs.count) request\(unit.runs.count == 1 ? "" : "s") this week"
         }
     }
 
@@ -239,7 +239,7 @@ private struct UnitBlock: View {
                 // What isn't sent is still being made: its requests are always shown.
                 let isOngoing = unit.kind == .now || unit.kind == .requests
                 if isOngoing {
-                    Text("YOUR REQUESTS, NEWEST FIRST").font(Fonts.ui(10, weight: .bold)).tracking(1).foregroundStyle(Tokens.textDim)
+                    Text("Your requests, newest first").font(Fonts.label).foregroundStyle(Tokens.textDim)
                 } else {
                     Button { areRequestsShown.toggle() } label: {
                         Text("\(areRequestsShown ? "▾" : "▸") \(unit.runs.count) request\(unit.runs.count == 1 ? "" : "s") behind it")
@@ -316,16 +316,16 @@ private struct SummaryView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(summary.headline).font(Fonts.ui(17, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+            Text(summary.headline).font(Fonts.ui(17, weight: .medium)).fixedSize(horizontal: false, vertical: true)
             ForEach(sections, id: \.name) { section in
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 4) {
                     if !section.name.isEmpty {
-                        Text(section.name.uppercased()).font(Fonts.ui(11, weight: .bold)).tracking(1.2).foregroundStyle(Tokens.textDim)
+                        Text(section.name).font(Fonts.label).foregroundStyle(Tokens.textDim)
                     }
                     ForEach(Array(section.changes.enumerated()), id: \.offset) { _, change in
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text(change.kind.uppercased()).font(Fonts.ui(10, weight: .bold)).tracking(0.8)
+                                Text(change.kind).font(Fonts.label)
                                     .foregroundStyle(change.kind == "removed" ? Tokens.need : Tokens.work)
                                     .padding(.horizontal, 6).padding(.vertical, 1)
                                     .background(Tokens.workTint, in: Capsule())
@@ -340,7 +340,7 @@ private struct SummaryView: View {
             }
             if !summary.check.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("CHECK BEFORE YOU SHIP").font(Fonts.ui(11, weight: .bold)).tracking(1.2).foregroundStyle(Tokens.need)
+                    Text("Check before you ship").font(Fonts.label).foregroundStyle(Tokens.need)
                     ForEach(Array(summary.check.enumerated()), id: \.offset) { _, item in
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             SelectionRing(kind: .waiting, size: 6)
@@ -354,7 +354,7 @@ private struct SummaryView: View {
             }
             if !summary.howToTry.isEmpty || preview != nil {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("HOW TO TRY").font(Fonts.ui(11, weight: .bold)).tracking(1.2).foregroundStyle(Tokens.textDim)
+                    Text("How to try").font(Fonts.label).foregroundStyle(Tokens.textDim)
                     if !summary.howToTry.isEmpty { Text(summary.howToTry).fixedSize(horizontal: false, vertical: true) }
                     if let preview {
                         Button("Open preview · \(preview.port.map(String.init) ?? "")") { NSWorkspace.shared.open(preview) }

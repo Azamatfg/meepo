@@ -12,7 +12,7 @@ struct NotesView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("NOTES").font(Fonts.title(18)).foregroundStyle(Tokens.text)
+                Text("Notes").font(Fonts.title(18)).foregroundStyle(Tokens.text)
                 ForEach(Tab.allCases, id: \.self) { item in
                     Button(item.rawValue) { tab = item }
                         .overlay { if tab == item { Bevel(raised: false) } }
@@ -51,7 +51,7 @@ private struct DraftsView: View {
                 }
                 if let project {
                     let isWriting = store.writingNotes.contains(project.id!)
-                    Button(isWriting ? "WRITING…" : "NEW") {
+                    Button(isWriting ? "Writing…" : "New") {
                         Task { await store.writeReleaseNote(for: project); noteId = nil }
                     }
                     .disabled(isWriting)
@@ -97,13 +97,13 @@ private struct NoteEditor: View {
                 Text("up to \(note.sha.prefix(7))").font(Fonts.mono(11)).foregroundStyle(Tokens.textDim)
                 Spacer()
                 if text != note.text {
-                    Button("SAVE") { var edited = note; edited.text = text; store.updateReleaseNote(edited) }
+                    Button("Save") { var edited = note; edited.text = text; store.updateReleaseNote(edited) }
                 }
-                Button(isEditing ? "PREVIEW" : "EDIT") { isEditing.toggle() }
-                Button("COPY") { MarkdownText.copy(text) }
+                Button(isEditing ? "Preview" : "Edit") { isEditing.toggle() }
+                Button("Copy") { MarkdownText.copy(text) }
                     .help("Copies it formatted: bold stays bold in Telegram, Mail and Slack; apps without formatting, like a LinkedIn post, get plain text")
                 ShareLink("SHARE", item: MarkdownText.plain(text))
-                Button("DELETE") {
+                Button("Delete") {
                     confirmation = PixelConfirmation(title: "DELETE THIS NOTE?", action: "DELETE") {
                         store.deleteReleaseNote(note.id!)
                     }
@@ -143,7 +143,7 @@ private struct StyleView: View {
                 Text("Paste 5–10 of your posts, separated by a line with ---. Kept in ~/.meepo/release-style.md.")
                     .font(.caption).foregroundStyle(Tokens.textDim)
                 Spacer()
-                Button("SAVE") {
+                Button("Save") {
                     try? FileManager.default.createDirectory(at: MeepoHome.url, withIntermediateDirectories: true)
                     if (try? samples.write(to: ReleaseNotes.styleURL, atomically: true, encoding: .utf8)) != nil { saved = samples }
                 }

@@ -11,7 +11,7 @@ struct CheckSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Check before done").font(Fonts.ui(20, weight: .bold))
+            Text("Check before done").font(Fonts.ui(20, weight: .medium))
             Text("When Claude has changed files in \(project.name), it runs this before it finishes. If it fails, Claude reads the output and fixes it — you get a change that builds, not just \"done\".")
                 .foregroundStyle(Tokens.textDim).fixedSize(horizontal: false, vertical: true)
             TextField("e.g. npm test, go build ./...", text: $command)
@@ -31,7 +31,7 @@ struct CheckSheet: View {
                     .disabled(command.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
-        .padding(22)
+        .padding(24)
         .frame(width: 480)
         .paperSheet()
         .task {

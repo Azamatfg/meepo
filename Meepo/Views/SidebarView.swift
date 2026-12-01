@@ -41,7 +41,7 @@ struct SessionsPanel: View {
             }
             if !store.elsewhere.isEmpty {
                 HStack(spacing: 4) {
-                    Text("ELSEWHERE").font(Fonts.ui(11, weight: .bold)).tracking(1.2).foregroundStyle(Tokens.textDim)
+                    Text("Elsewhere").font(Fonts.label).foregroundStyle(Tokens.textDim)
                     InfoButton(title: "Elsewhere", text: Explain.elsewhere)
                 }
                 .padding(.horizontal, 4)
@@ -89,7 +89,7 @@ private struct SessionRow: View {
     var body: some View {
         let look = store.look(of: session)
         HStack(alignment: .top, spacing: 10) {
-            SelectionRing(kind: look.ring).padding(.top, 5)
+            SelectionRing(kind: look.ring).padding(.top, 4)
             VStack(alignment: .leading, spacing: 4) {
                 Text(store.displayName(of: session))
                     .font(Fonts.ui(14, weight: .semibold))
@@ -261,7 +261,7 @@ private struct ProjectHeader: View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(project.name)
-                    .font(Fonts.ui(15, weight: .bold))
+                    .font(Fonts.ui(15, weight: .medium))
                     .foregroundStyle(isActive ? Tokens.text : Tokens.textDim)
                     .lineLimit(1)
                 Text(project.remote ?? store.nestedRepos[project.path].flatMap { repos in

@@ -253,11 +253,11 @@ struct TasksPanel: View {
         HStack(spacing: 4) {
             ForEach([(Tab.tasks, "Tasks"), (.inbox, "Inbox"), (.done, "Done")], id: \.0) { value, title in
                 Button { tab = value } label: {
-                    HStack(spacing: 5) {
-                        Text(title.uppercased()).font(Fonts.ui(11, weight: .bold)).tracking(1.2)
+                    HStack(spacing: 4) {
+                        Text(title).font(Fonts.label)
                         if value == .inbox, inbox > 0 {
-                            Text("\(inbox)").font(Fonts.ui(10, weight: .bold)).monospacedDigit().foregroundStyle(Tokens.surface)
-                                .padding(.horizontal, 5).frame(minWidth: 16, minHeight: 16).background(Tokens.work, in: Capsule())
+                            Text("\(inbox)").font(Fonts.ui(10, weight: .medium)).monospacedDigit().foregroundStyle(Tokens.surface)
+                                .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16).background(Tokens.work, in: Capsule())
                                 .help("Not sorted yet: what agents found while they worked")
                         }
                     }
@@ -381,7 +381,7 @@ struct TasksPanel: View {
 
     private var addField: some View {
         HStack(spacing: 8) {
-            Image(systemName: "plus").font(.system(size: 11, weight: .bold)).foregroundStyle(isAdding ? Tokens.work : Tokens.textDim)
+            Image(systemName: "plus").font(.system(size: 11, weight: .medium)).foregroundStyle(isAdding ? Tokens.work : Tokens.textDim)
             TextField("Add a task", text: $draft)
                 .textFieldStyle(.plain)
                 .font(Fonts.ui(13))
@@ -417,15 +417,15 @@ struct TasksPanel: View {
     }
 
     private func header(_ title: String) -> some View {
-        Text(title.uppercased()).font(Fonts.ui(11, weight: .bold)).tracking(1.2).foregroundStyle(Tokens.textDim).lineLimit(1)
+        Text(title).font(Fonts.label).foregroundStyle(Tokens.textDim).lineLimit(1)
             .padding(.horizontal, 8).padding(.top, 10).padding(.bottom, 2)
     }
 
     private func section(_ title: String, _ count: Int, isShown: Binding<Bool>) -> some View {
         Button { isShown.wrappedValue.toggle() } label: {
             HStack(spacing: 6) {
-                Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).rotationEffect(.degrees(isShown.wrappedValue ? 90 : 0))
-                Text(title.uppercased()).font(Fonts.ui(11, weight: .bold)).tracking(1.2)
+                Image(systemName: "chevron.right").font(.system(size: 9, weight: .medium)).rotationEffect(.degrees(isShown.wrappedValue ? 90 : 0))
+                Text(title).font(Fonts.label)
                 Text("\(count)").font(Fonts.ui(11)).monospacedDigit()
                 Spacer(minLength: 0)
             }
@@ -473,13 +473,13 @@ private struct TaskLine: View {
     @FocusState private var isTyping: Bool
 
     var body: some View {
-        HStack(alignment: .top, spacing: 9) {
+        HStack(alignment: .top, spacing: 8) {
             Button(action: onToggle) {
                 ZStack {
                     Circle().strokeBorder(task.isDone || isHovered ? Tokens.work : Tokens.idle, lineWidth: 1.5)
                     if task.isDone {
                         Circle().fill(Tokens.work)
-                        Image(systemName: "checkmark").font(.system(size: 8, weight: .heavy)).foregroundStyle(Tokens.surface)
+                        Image(systemName: "checkmark").font(.system(size: 8, weight: .semibold)).foregroundStyle(Tokens.surface)
                     }
                 }
                 .frame(width: 16, height: 16)
@@ -510,7 +510,7 @@ private struct TaskLine: View {
             }
             Spacer(minLength: 0)
             if !task.note.isEmpty || !task.attachments.isEmpty {
-                Image(systemName: "paperclip").font(.system(size: 10)).foregroundStyle(Tokens.textDim).padding(.top, 3)
+                Image(systemName: "paperclip").font(.system(size: 10)).foregroundStyle(Tokens.textDim).padding(.top, 4)
                     .help("Has a note or attachments — open Tasks in the menu to see them")
             }
             if isHovered, !task.isDone, !isEditing, store.canStart(task) {
@@ -620,9 +620,9 @@ private struct InboxList: View {
 
     private func action(_ title: String, filled: Bool = false, help: String, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            Text(title.uppercased()).font(Fonts.ui(10, weight: .bold)).tracking(1)
+            Text(title).font(Fonts.label)
                 .foregroundStyle(filled ? Tokens.surface : Tokens.text)
-                .padding(.horizontal, 9).frame(height: 22)
+                .padding(.horizontal, 8).frame(height: 22)
                 .background(filled ? Tokens.work : Tokens.raised, in: RoundedRectangle(cornerRadius: 6))
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(filled ? .clear : Tokens.line))
                 .contentShape(Rectangle())
@@ -648,7 +648,7 @@ private struct DoneFeed: View {
         }
         ForEach(stats.feed, id: \.date) { group in
             HStack(spacing: 6) {
-                Text(Self.title(of: group.date).uppercased()).font(Fonts.ui(11, weight: .bold)).tracking(1.2)
+                Text(Self.title(of: group.date)).font(Fonts.label)
                 Text("\(group.tasks.count)").font(Fonts.ui(11)).monospacedDigit()
             }
             .foregroundStyle(Tokens.textDim)
@@ -658,7 +658,7 @@ private struct DoneFeed: View {
     }
 
     private func row(_ task: TaskItem) -> some View {
-        HStack(alignment: .top, spacing: 9) {
+        HStack(alignment: .top, spacing: 8) {
             Image(systemName: "checkmark.circle.fill").font(.system(size: 14)).foregroundStyle(Tokens.added).padding(.top, 1)
             VStack(alignment: .leading, spacing: 2) {
                 Text(task.text).font(Fonts.ui(13)).foregroundStyle(Tokens.text).lineLimit(3)
@@ -673,7 +673,7 @@ private struct DoneFeed: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 8).padding(.vertical, 5)
+        .padding(.horizontal, 8).padding(.vertical, 4)
         .contextMenu {
             Button("Mark as not done") {
                 var reopened = task
@@ -733,9 +733,9 @@ private struct WeekChart: View {
             }
             .frame(height: height, alignment: .bottom)
             Text(day.date.formatted(Date.FormatStyle().weekday(.narrow).locale(english)))
-                .font(Fonts.ui(10, weight: .bold)).foregroundStyle(Tokens.textDim)
+                .font(Fonts.ui(10, weight: .medium)).foregroundStyle(Tokens.textDim)
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 4)
         .frame(maxWidth: .infinity)
         .background(hovered == day.date || shown == day.date ? Tokens.grassLight : .clear, in: RoundedRectangle(cornerRadius: 6))
         .contentShape(Rectangle())
@@ -751,9 +751,9 @@ private struct WeekChart: View {
     }
 
     private func legend(_ color: Color, _ title: String) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 4) {
             RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 8, height: 8)
-            Text(title.uppercased()).font(Fonts.ui(10, weight: .bold)).tracking(1).foregroundStyle(Tokens.textDim).monospacedDigit()
+            Text(title).font(Fonts.label).foregroundStyle(Tokens.textDim).monospacedDigit()
         }
     }
 }
@@ -777,13 +777,13 @@ private struct CounterTile: View {
 
     private var tile: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text("\(value)").font(Fonts.ui(20, weight: .bold)).monospacedDigit()
+            Text("\(value)").font(Fonts.ui(20, weight: .medium)).monospacedDigit()
                 .foregroundStyle(value > 0 ? Tokens.added : Tokens.textDim)
                 .contentTransition(.numericText())
-            Text(label.uppercased()).font(Fonts.ui(10, weight: .bold)).tracking(1).foregroundStyle(Tokens.textDim).lineLimit(1)
+            Text(label).font(Fonts.label).foregroundStyle(Tokens.textDim).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 10).padding(.vertical, 7)
+        .padding(.horizontal, 10).padding(.vertical, 8)
         .background(isHovered || isShown ? Tokens.grassLight : Tokens.ground, in: RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isShown ? Tokens.line : .clear))
         .contentShape(Rectangle())
@@ -804,7 +804,7 @@ private struct ClosedList: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title.uppercased()).font(Fonts.ui(11, weight: .bold)).tracking(1.2).foregroundStyle(Tokens.text)
+                Text(title).font(Fonts.label).foregroundStyle(Tokens.text)
                     .padding(.horizontal, 6).padding(.bottom, 4)
                 section(added == nil ? nil : "Closed", closed, at: \.doneAt, mark: "checkmark.circle.fill", Tokens.added)
                 if let added { section("Added", added, at: { $0.createdAt }, mark: "plus.circle", Tokens.idle) }
@@ -820,7 +820,7 @@ private struct ClosedList: View {
     @ViewBuilder
     private func section(_ name: String?, _ tasks: [TaskItem], at time: @escaping (TaskItem) -> Date?, mark: String, _ color: Color) -> some View {
         if let name {
-            Text("\(name.uppercased())  \(tasks.count)").font(Fonts.ui(10, weight: .bold)).tracking(1).foregroundStyle(Tokens.textDim)
+            Text("\(name)  \(tasks.count)").font(Fonts.label).foregroundStyle(Tokens.textDim)
                 .padding(.horizontal, 6).padding(.top, 8).padding(.bottom, 2)
         }
         if tasks.isEmpty {
@@ -836,7 +836,7 @@ private struct ClosedList: View {
                         .font(Fonts.ui(10)).foregroundStyle(Tokens.textDim)
                 }
             }
-            .padding(.horizontal, 6).padding(.vertical, 3)
+            .padding(.horizontal, 6).padding(.vertical, 4)
         }
     }
 

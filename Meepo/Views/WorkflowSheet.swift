@@ -44,7 +44,7 @@ struct WorkflowSheet: View {
             case .button: buttonForm
             case .afterAnswer: checkForm
             }
-            Text("PREVIEW — " + target).font(Fonts.ui(11, weight: .bold)).tracking(1.2).foregroundStyle(Tokens.textDim)
+            Text("Preview — " + target).font(Fonts.label).foregroundStyle(Tokens.textDim)
                 .lineLimit(1).truncationMode(.head)
             ScrollView {
                 Text(preview).font(Fonts.mono(12)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
@@ -61,7 +61,7 @@ struct WorkflowSheet: View {
                     .disabled(when == .button ? steps.isEmpty || Recipes.nameProblem(slug, taken: []) != nil : trimmedCheck.isEmpty)
             }
         }
-        .padding(22)
+        .padding(24)
         .frame(width: 720, height: 640)
         .paperSheet()
         .onAppear { overrides = store.skillOverrides() }
@@ -221,7 +221,7 @@ private struct NewCommandSheet: View {
                 .disabled(problem != nil || instructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
-        .padding(22)
+        .padding(24)
         .frame(width: 600, height: 520)
         .paperSheet()
     }

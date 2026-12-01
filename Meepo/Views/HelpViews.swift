@@ -17,7 +17,7 @@ struct InfoButton: View {
         .accessibilityLabel("What is \(title)?")
         .popover(isPresented: $isShown, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(title).font(Fonts.ui(14, weight: .bold))
+                Text(title).font(Fonts.ui(14, weight: .medium))
                 Text(text).font(Fonts.ui(13)).foregroundStyle(Tokens.textDim).fixedSize(horizontal: false, vertical: true)
             }
             .padding(14)
@@ -93,7 +93,7 @@ struct GuideSheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     ForEach(sections, id: \.0) { title, text in
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(title).font(Fonts.ui(16, weight: .bold))
+                            Text(title).font(Fonts.ui(16, weight: .medium))
                             Text(text).foregroundStyle(Tokens.textDim).fixedSize(horizontal: false, vertical: true)
                         }
                     }

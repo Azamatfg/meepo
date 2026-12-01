@@ -14,7 +14,7 @@ struct HomeView: View {
                     (Text("\(working) working. ")
                         + Text(store.waitingCount == 0 ? "Nobody is waiting." : "\(store.waitingCount) need\(store.waitingCount == 1 ? "s" : "") you.")
                         .foregroundColor(store.waitingCount == 0 ? Tokens.text : Tokens.need))
-                        .font(Fonts.ui(36, weight: .bold))
+                        .font(Fonts.ui(36, weight: .medium))
                     Text("\(TokenFormat.short(store.sessionUsage.values.reduce(0) { $0 + $1.tokensToday })) tokens today across \(sessions.count) sessions")
                         .foregroundStyle(Tokens.textDim)
                 }
@@ -32,7 +32,7 @@ struct HomeView: View {
                             .background(mode == key ? Tokens.raised : .clear, in: RoundedRectangle(cornerRadius: 7))
                     }
                 }
-                .padding(3)
+                .padding(4)
                 .background(Tokens.ghost, in: RoundedRectangle(cornerRadius: 10))
                 .overlay(alignment: .trailing) { InfoButton(title: "Home", text: Explain.home).offset(x: 26) }
                 if sessions.isEmpty && (mode != "deck" || store.elsewhere.isEmpty) {
@@ -74,11 +74,11 @@ private struct SessionCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
                     SelectionRing(kind: look.ring, size: 9)
-                    Text(store.project(for: session)?.name ?? "?").font(Fonts.ui(19, weight: .bold)).lineLimit(1)
+                    Text(store.project(for: session)?.name ?? "?").font(Fonts.ui(19, weight: .medium)).lineLimit(1)
                     Text(store.displayName(of: session)).font(Fonts.ui(14))
                         .foregroundStyle(Tokens.textDim).lineLimit(1)
                     Spacer(minLength: 4)
-                    Text(look.text.uppercased()).font(Fonts.ui(11, weight: .bold)).tracking(1)
+                    Text(look.text).font(Fonts.label)
                         .foregroundStyle(isWaiting ? Tokens.need : look.ring == .working ? Tokens.work : Tokens.textDim)
                         .lineLimit(1)
                 }
@@ -146,7 +146,7 @@ private struct SessionCard: View {
     private func chip(_ text: String) -> some View {
         Text(text).font(.caption.weight(.semibold)).lineLimit(1)
             .foregroundStyle(Tokens.need)
-            .padding(.horizontal, 7).padding(.vertical, 2)
+            .padding(.horizontal, 8).padding(.vertical, 2)
             .background(Tokens.needTint, in: Capsule())
     }
 }
@@ -162,7 +162,7 @@ private struct ClaudeNewsCard: View {
         let sorted = ClaudeChangelog.relevantFirst(items, keywords: store.claudeNewsKeywords())
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text("NEW IN CLAUDE CODE").font(Fonts.ui(11, weight: .bold)).tracking(1.2).foregroundStyle(Tokens.work)
+                Text("New in Claude Code").font(Fonts.label).foregroundStyle(Tokens.work)
                 Text("\(store.claudeNewsSince ?? "") → \(store.claudeVersion ?? "")").font(Fonts.mono(12)).foregroundStyle(Tokens.textDim)
                 Spacer()
                 Button("All \(items.count) changes") { isAllShown = true }.buttonStyle(PixelButtonStyle(compact: true))
@@ -172,7 +172,7 @@ private struct ClaudeNewsCard: View {
                 Text("Nothing here touches hooks, permissions, skills, effort or the rest of your setup.")
                     .foregroundStyle(Tokens.textDim)
             } else {
-                Text("Touches your setup").font(Fonts.ui(15, weight: .bold))
+                Text("Touches your setup").font(Fonts.ui(15, weight: .medium))
                 ForEach(Array(sorted.relevant.prefix(5).enumerated()), id: \.offset) { _, line in
                     Text("• " + Self.plain(line)).fixedSize(horizontal: false, vertical: true)
                 }
@@ -197,7 +197,7 @@ private struct MethodLine: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text("METHOD").font(Fonts.ui(11, weight: .bold)).tracking(1.2).foregroundStyle(Tokens.work)
+            Text("Method").font(Fonts.label).foregroundStyle(Tokens.work)
             Text(text).foregroundStyle(Tokens.textDim)
         }
         .help("Your last \(MethodStats.days) days next to the \(MethodStats.days) before. Fewer requests per push = fewer corrections; turns proven = turns that changed files and ended with the project's check passing (Check Before Done in a project's menu).")
@@ -231,10 +231,10 @@ private struct ClaudeNewsSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     if !sorted.relevant.isEmpty {
-                        Text("TOUCHES YOUR SETUP").font(Fonts.ui(11, weight: .bold)).tracking(1.2).foregroundStyle(Tokens.work)
+                        Text("Touches your setup").font(Fonts.label).foregroundStyle(Tokens.work)
                         ForEach(Array(sorted.relevant.enumerated()), id: \.offset) { Text("• " + ClaudeNewsCard.plain($1)) }
                     }
-                    Text("EVERYTHING ELSE").font(Fonts.ui(11, weight: .bold)).tracking(1.2).foregroundStyle(Tokens.textDim)
+                    Text("Everything else").font(Fonts.label).foregroundStyle(Tokens.textDim)
                         .padding(.top, 8)
                     ForEach(Array(sorted.other.enumerated()), id: \.offset) { Text("• " + ClaudeNewsCard.plain($1)).foregroundStyle(Tokens.textDim) }
                 }

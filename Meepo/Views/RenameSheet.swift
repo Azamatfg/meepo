@@ -10,7 +10,7 @@ struct RenameSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Name this session").font(Fonts.ui(20, weight: .bold))
+            Text("Name this session").font(Fonts.ui(20, weight: .medium))
             Text("So it's easy to tell apart from other sessions in \(store.project(for: session)?.name ?? "this project").")
                 .foregroundStyle(Tokens.textDim)
             TextField("e.g. refunds, bugfix login", text: $name)
@@ -23,7 +23,7 @@ struct RenameSheet: View {
                 Button("Save", action: save).keyboardShortcut(.defaultAction).buttonStyle(PixelButtonStyle(isPrimary: true))
             }
         }
-        .padding(22)
+        .padding(24)
         .frame(width: 420)
         .paperSheet()
         .onAppear {
@@ -48,7 +48,7 @@ struct GroupNameSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("New tab group").font(Fonts.ui(20, weight: .bold))
+            Text("New tab group").font(Fonts.ui(20, weight: .medium))
             Text("Sessions of any projects can be in it; add others from their tab's Group menu.")
                 .foregroundStyle(Tokens.textDim)
             TextField("e.g. support, release", text: $name)
@@ -62,7 +62,7 @@ struct GroupNameSheet: View {
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
-        .padding(22)
+        .padding(24)
         .frame(width: 420)
         .paperSheet()
         .onAppear { isFocused = true }
@@ -85,7 +85,7 @@ struct WorkspaceNameSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("New workspace").font(Fonts.ui(20, weight: .bold))
+            Text("New workspace").font(Fonts.ui(20, weight: .medium))
             Text("Where the work is: personal, a job, a client. The sidebar shows one workspace at a time, or all.")
                 .foregroundStyle(Tokens.textDim)
             TextField("e.g. Personal, alva", text: $name)
@@ -99,7 +99,7 @@ struct WorkspaceNameSheet: View {
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
-        .padding(22)
+        .padding(24)
         .frame(width: 420)
         .paperSheet()
         .onAppear { isFocused = true }

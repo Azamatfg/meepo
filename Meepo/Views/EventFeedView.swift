@@ -18,9 +18,9 @@ struct CIView: View {
         }
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 4) {
-                Button("THIS") { showAll = false }.overlay { if !showAll { Bevel(raised: false) } }
+                Button("This") { showAll = false }.overlay { if !showAll { Bevel(raised: false) } }
                     .disabled(current == nil)
-                Button("ALL") { showAll = true }.overlay { if showAll { Bevel(raised: false) } }
+                Button("All") { showAll = true }.overlay { if showAll { Bevel(raised: false) } }
             }
             .buttonStyle(PixelButtonStyle())
             .padding(8)
@@ -105,10 +105,10 @@ private struct ProjectCI: View {
         let others = runs.filter { !mine.contains($0) }
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(project.name.uppercased()).font(Fonts.title(16)).foregroundStyle(Tokens.text).lineLimit(1)
+                Text(project.name).font(Fonts.title(16)).foregroundStyle(Tokens.text).lineLimit(1)
                 Spacer()
                 let on = store.autofixProjectIds.contains(project.id!)
-                Button(on ? "AUTOFIX ✓" : "AUTOFIX") {
+                Button(on ? "Autofix ✓" : "Autofix") {
                     if on { store.autofixProjectIds.remove(project.id!) } else { store.autofixProjectIds.insert(project.id!) }
                 }
                 .buttonStyle(PixelButtonStyle())
@@ -124,7 +124,7 @@ private struct ProjectCI: View {
                 }
             }
             if !mine.isEmpty && (branch != nil && branch != pipeline?.branch || pipeline == nil) {
-                Text("BRANCH \(branch ?? "")").font(.caption).foregroundStyle(Tokens.textDim)
+                Text("Branch \(branch ?? "")").font(.caption).foregroundStyle(Tokens.textDim)
                 ForEach(mine.prefix(5)) { run in CIRunRow(run: run, project: project) }
             } else {
                 ForEach(mine.filter(\.failed).prefix(3)) { run in CIRunRow(run: run, project: project) }
@@ -177,27 +177,27 @@ struct CIRunRow: View {
     let project: Project
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(run.failed ? "✗" : run.isRunning ? "…" : run.succeeded ? "✓" : "–")
                     .font(Fonts.mono(13))
                     .foregroundStyle(run.failed ? Tokens.danger : run.isRunning ? Tokens.warn : Tokens.selectionSoft)
                 Text(run.workflowName).foregroundStyle(Tokens.text).lineLimit(1)
-                if run.isDeploy { Text("DEPLOY").font(.caption2).foregroundStyle(Tokens.warn) }
+                if run.isDeploy { Text("Deploy").font(.caption2).foregroundStyle(Tokens.warn) }
                 Spacer()
                 Link("↗", destination: URL(string: run.url)!).foregroundStyle(Tokens.screen)
             }
             Text(run.headBranch).font(Fonts.mono(11)).foregroundStyle(Tokens.textDim).lineLimit(1)
             if run.failed && !run.isDeploy {
                 HStack {
-                    Button("RERUN") { Task { _ = await store.ciProvider(for: project)?.rerunFailed(run, in: project.path) } }
-                    Button("FIX") { Task { await store.startCIFix(run, in: project) } }
+                    Button("Rerun") { Task { _ = await store.ciProvider(for: project)?.rerunFailed(run, in: project.path) } }
+                    Button("Fix") { Task { await store.startCIFix(run, in: project) } }
                         .help("New session in a worktree with the failed step's log; it opens a PR, never pushes to main")
                 }
                 .buttonStyle(PixelButtonStyle())
             }
             if run.failed && run.isDeploy && store.servers(of: project.id).contains(where: { !$0.sources.isEmpty }) {
-                Button("GET SERVER LOGS") { Task { await store.investigateDeploy(run, in: project) } }
+                Button("Get server logs") { Task { await store.investigateDeploy(run, in: project) } }
                     .buttonStyle(PixelButtonStyle())
                     .help("Reads the logs of this project's servers (only the log sources set in Tools → SERVERS) and opens a new session that looks into why the deploy failed")
             }

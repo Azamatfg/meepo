@@ -79,7 +79,7 @@ struct ElsewhereRow: View {
     var body: some View {
         let look = agent.look
         HStack(alignment: .top, spacing: 10) {
-            SelectionRing(kind: look.ring).padding(.top, 5)
+            SelectionRing(kind: look.ring).padding(.top, 4)
             VStack(alignment: .leading, spacing: 4) {
                 Text(agent.title)
                     .font(Fonts.ui(14, weight: .semibold))
@@ -111,10 +111,10 @@ struct ElsewhereCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 SelectionRing(kind: look.ring, size: 9)
-                Text(agent.folderName).font(Fonts.ui(19, weight: .bold)).foregroundStyle(Tokens.text).lineLimit(1)
+                Text(agent.folderName).font(Fonts.ui(19, weight: .medium)).foregroundStyle(Tokens.text).lineLimit(1)
                 Text(agent.title).font(Fonts.ui(14)).foregroundStyle(Tokens.textDim).lineLimit(1)
                 Spacer(minLength: 4)
-                Text(look.text.uppercased()).font(Fonts.ui(11, weight: .bold)).tracking(1)
+                Text(look.text).font(Fonts.label)
                     .foregroundStyle(agent.needsYou ? Tokens.need : Tokens.textDim)
                     .lineLimit(1)
             }
@@ -134,7 +134,7 @@ struct ElsewhereCard: View {
                     Button("Stop…") { store.askStop(agent) }.buttonStyle(PixelButtonStyle(compact: true))
                 }
                 Spacer(minLength: 0)
-                Text(agent.place.uppercased()).font(Fonts.ui(11, weight: .bold)).tracking(1).foregroundStyle(Tokens.textDim)
+                Text(agent.place).font(Fonts.label).foregroundStyle(Tokens.textDim)
             }
         }
         .padding(16)

@@ -72,7 +72,7 @@ struct ServersView: View {
         let servers = store.servers(of: project.id)
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(project.name.uppercased()).font(Fonts.title(14)).foregroundStyle(servers.isEmpty ? Tokens.textDim : Tokens.text)
+                Text(project.name).font(Fonts.title(14)).foregroundStyle(servers.isEmpty ? Tokens.textDim : Tokens.text)
                 Spacer()
                 Button("Add server…") { addingTo = project.id; host = ""; label = "" }
             }
@@ -188,7 +188,7 @@ struct ServersView: View {
                                     Text(match).font(Fonts.mono(12))
                                         .foregroundStyle(index == picked ? Tokens.text : Tokens.textDim)
                                         .frame(maxWidth: .infinity, alignment: .leading)
-                                        .padding(.vertical, 3).padding(.horizontal, 4)
+                                        .padding(.vertical, 4).padding(.horizontal, 4)
                                         .background(index == picked ? Tokens.workTint : .clear, in: RoundedRectangle(cornerRadius: 4))
                                         .contentShape(Rectangle())
                                 }
