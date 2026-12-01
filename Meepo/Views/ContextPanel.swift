@@ -60,7 +60,7 @@ struct ContextPanel: View {
     private func summary(_ usage: ContextUsage) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text("\(usage.percent ?? 0)%").font(Fonts.ui(18, weight: .bold))
+                Text("\(usage.percent ?? 0)%").font(Fonts.ui(18, weight: .medium))
                     .foregroundStyle((usage.percent ?? 0) >= Int(store.relayThreshold * 100) ? Tokens.need : Tokens.text)
                 Text("\(TokenFormat.short(usage.tokens ?? 0)) of \(TokenFormat.short(usage.window))").foregroundStyle(Tokens.textDim)
                 Spacer()
@@ -72,11 +72,11 @@ struct ContextPanel: View {
 
     private func actions(_ id: Int64) -> some View {
         HStack(spacing: 6) {
-            Button("COMPACT") { store.type("/compact\r", into: id) }
+            Button("Compact") { store.type("/compact\r", into: id) }
                 .help("/compact: Claude Code sums up the conversation and keeps going on the summary")
-            Button("HAND OFF") { store.relay(id) }
+            Button("Hand off") { store.relay(id) }
                 .help("Claude sums up the task, decisions and files; a fresh session carries on, this one closes")
-            Button("CLEAR") {
+            Button("Clear") {
                 store.confirmation = PixelConfirmation(
                     title: "Clear this session's context?",
                     message: "/clear starts the conversation over in the same session. The old one stays in Claude Code (claude --resume).",
@@ -105,9 +105,9 @@ struct ContextPanel: View {
             }
         }
         let everyTurn = sources.instructions.filter { $0.loading == .always }.reduce(0) { $0 + $1.tokens }
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text("SOURCES · ≈\(TokenFormat.short(everyTurn)) EVERY TURN").font(Fonts.ui(11, weight: .bold)).tracking(1.2)
+                Text("Sources · ≈\(TokenFormat.short(everyTurn)) every turn").font(Fonts.label)
                     .foregroundStyle(Tokens.textDim)
                     .lineLimit(1)
                 Spacer(minLength: 4)
@@ -118,14 +118,14 @@ struct ContextPanel: View {
                         showsPath: item.path.hasSuffix("CLAUDE.md") || item.path.hasSuffix("CLAUDE.local.md"))
             }
             HStack(spacing: 6) {
-                Button("REMEMBER") { if let id = store.selectedSession?.id { _ = store.type(AppStore.rememberPrompt + "\r", into: id) } }
+                Button("Remember") { if let id = store.selectedSession?.id { _ = store.type(AppStore.rememberPrompt + "\r", into: id) } }
                     .help("Claude picks what from this conversation should outlast it — for CLAUDE.md, a rule or memory — and shows it before writing")
-                Button("+ RULE") { ruleName = ""; isNewRuleShown = true }
+                Button("+ Rule") { ruleName = ""; isNewRuleShown = true }
                     .help("A rule in .claude/rules: loaded only when Claude reads the files its paths: name")
                     .popover(isPresented: $isNewRuleShown) { newRule(in: sources.folder) }
             }
             .buttonStyle(PixelButtonStyle(compact: true))
-            .padding(.top, 3)
+            .padding(.top, 4)
         }
         if let memory = sources.memory, !memory.entries.isEmpty {
             section("MEMORY · \(memory.entries.count)") {
@@ -150,7 +150,7 @@ struct ContextPanel: View {
             TextField("What it's about, e.g. API handlers", text: $ruleName)
                 .textFieldStyle(.roundedBorder).frame(width: 240)
                 .onSubmit { createRule(in: folder) }
-            Button("CREATE") { createRule(in: folder) }.buttonStyle(PixelButtonStyle(compact: true))
+            Button("Create") { createRule(in: folder) }.buttonStyle(PixelButtonStyle(compact: true))
                 .disabled(ClaudeLauncher.worktreeSlug(ruleName).isEmpty)
         }
         .padding(12)
@@ -217,7 +217,7 @@ struct ContextPanel: View {
                         .font(.caption).foregroundStyle(isQuiet && !isOff ? Tokens.need : Tokens.textDim).lineLimit(1)
                     Spacer(minLength: 4)
                     if isQuiet, !isOff, let name, let folder {
-                        Button("TURN OFF") { confirmTurnOff(server, name: name, tokens: tokens, folder: folder) }
+                        Button("Turn off") { confirmTurnOff(server, name: name, tokens: tokens, folder: folder) }
                             .buttonStyle(PixelButtonStyle(compact: true))
                             .help("As /mcp does: off in this folder from its next session; /mcp turns it back on")
                     }
@@ -247,8 +247,8 @@ struct ContextPanel: View {
     }
 
     private func section(_ title: String, @ViewBuilder _ rows: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(Fonts.ui(11, weight: .bold)).tracking(1.2).foregroundStyle(Tokens.textDim)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(Fonts.label).foregroundStyle(Tokens.textDim)
             rows()
         }
     }

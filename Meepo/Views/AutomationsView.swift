@@ -43,7 +43,7 @@ struct AutomationsView: View {
                         header
                         ForEach(active) { row($0) }
                         if !fading.isEmpty {
-                            Text("FADING OUT — NOT USED FOR 30 DAYS").font(Fonts.ui(11, weight: .bold)).tracking(1.2)
+                            Text("Fading out — not used for 30 days").font(Fonts.label)
                                 .foregroundStyle(Tokens.textDim).padding(.top, 18)
                             Text("Each one's description is read into every conversation. Folding it keeps the name (so /\u{2060}name still works) and saves that context.")
                                 .font(.caption).foregroundStyle(Tokens.textDim)
@@ -56,7 +56,7 @@ struct AutomationsView: View {
                 Spacer()
             }
         }
-        .padding(22)
+        .padding(24)
         .frame(width: 980, height: 680)
         .paperSheet()
         .task { await reload() }
@@ -102,7 +102,7 @@ struct AutomationsView: View {
     }
 
     private func section(_ title: String) -> some View {
-        Text(title).font(Fonts.ui(11, weight: .bold)).tracking(1.2).foregroundStyle(Tokens.textDim).padding(.top, 14)
+        Text(title).font(Fonts.label).foregroundStyle(Tokens.textDim).padding(.top, 14)
     }
 
     /// A change in Meepo against the user's real behavior: how often they still reach for the old way.
@@ -129,13 +129,13 @@ struct AutomationsView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Text("AUTOMATION").frame(width: 220, alignment: .leading)
-            Text("LAST 8 WEEKS").frame(width: 150, alignment: .leading)
-            Text("EFFORT").frame(width: 110, alignment: .leading)
-            Text("MODEL").frame(width: 110, alignment: .leading)
-            Text("CLAUDE MAY START IT").frame(width: 170, alignment: .leading)
+            Text("Automation").frame(width: 220, alignment: .leading)
+            Text("Last 8 weeks").frame(width: 150, alignment: .leading)
+            Text("Effort").frame(width: 110, alignment: .leading)
+            Text("Model").frame(width: 110, alignment: .leading)
+            Text("Claude may start it").frame(width: 170, alignment: .leading)
         }
-        .font(Fonts.ui(11, weight: .bold)).tracking(1).foregroundStyle(Tokens.textDim)
+        .font(Fonts.label).foregroundStyle(Tokens.textDim)
         .padding(.horizontal, 14)
     }
 
@@ -155,7 +155,7 @@ struct AutomationsView: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 9)
+        .padding(.vertical, 8)
         .background(Tokens.surface, in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Tokens.line))
     }
@@ -261,7 +261,7 @@ private struct Sparkline: View {
 
     var body: some View {
         let top = max(values.max() ?? 0, 1)
-        HStack(alignment: .bottom, spacing: 3) {
+        HStack(alignment: .bottom, spacing: 4) {
             ForEach(values.indices, id: \.self) { i in
                 RoundedRectangle(cornerRadius: 2)
                     .fill(values[i] == 0 ? Tokens.line : Tokens.work.opacity(0.35 + 0.65 * Double(values[i]) / Double(top)))

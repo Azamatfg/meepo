@@ -17,7 +17,7 @@ struct PipelineView: View {
     var body: some View {
         let summary = pipeline.summary
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 5) {
+            HStack(spacing: 4) {
                 Image(systemName: "arrow.triangle.branch").font(.system(size: 10, weight: .semibold)).foregroundStyle(Tokens.textDim)
                 Text(pipeline.branch).font(Fonts.mono(11)).foregroundStyle(Tokens.textDim)
                 Text(pipeline.title ?? String(pipeline.sha.prefix(7))).font(.caption).lineLimit(1).truncationMode(.tail)
@@ -42,7 +42,7 @@ struct PipelineView: View {
                     Rectangle().fill(step.state == .passed ? StepLook.color(.passed) : Tokens.line).frame(width: 2).frame(maxHeight: .infinity)
                 }
             }
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(step.name).font(Fonts.ui(13, weight: .semibold)).lineLimit(1)
                     Spacer(minLength: 4)

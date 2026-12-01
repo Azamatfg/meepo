@@ -13,7 +13,7 @@ struct LinkedProjectsSheet: View {
     var body: some View {
         let others = store.projects.filter { $0.id != project.id }
         VStack(alignment: .leading, spacing: 12) {
-            Text("Linked projects of \(project.name)").font(Fonts.ui(20, weight: .bold))
+            Text("Linked projects of \(project.name)").font(Fonts.ui(20, weight: .medium))
             Text("Projects that work together, like a backend and its app. Their sessions know about each other, and when \(project.name) changes a contract file, meepo offers to tell them.")
                 .foregroundStyle(Tokens.textDim).fixedSize(horizontal: false, vertical: true)
             ScrollView {
@@ -55,7 +55,7 @@ struct LinkedProjectsSheet: View {
                 .keyboardShortcut(.defaultAction).buttonStyle(PixelButtonStyle(isPrimary: true))
             }
         }
-        .padding(22)
+        .padding(24)
         .frame(width: 500)
         .paperSheet()
         .task {

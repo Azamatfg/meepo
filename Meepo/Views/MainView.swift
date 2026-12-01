@@ -300,11 +300,11 @@ private struct SessionTab: View {
         }
         .overlay(alignment: .trailing) {
             Button(action: close) {
-                Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).frame(width: 18, height: 18).contentShape(Rectangle())
+                Image(systemName: "xmark").font(.system(size: 9, weight: .medium)).frame(width: 18, height: 18).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .foregroundStyle(Tokens.textDim)
-            .padding(.trailing, 9)
+            .padding(.trailing, 8)
             .opacity(isHovered ? 1 : 0)
             .allowsHitTesting(isHovered)
             .help("Close this session")
@@ -360,7 +360,7 @@ private struct TabGroupView: View {
                 Button { store.toggleGroup(group.key) } label: {
                     HStack(spacing: 4) {
                         Text(name).lineLimit(1).truncationMode(.middle).frame(maxWidth: 140)
-                        Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold))
+                        Image(systemName: "chevron.down").font(.system(size: 8, weight: .medium))
                     }
                     .font(Fonts.ui(12, weight: .semibold))
                     .foregroundStyle(Tokens.textDim)
@@ -418,7 +418,7 @@ private struct TabButton<Label: View>: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 7) { label }
+            HStack(spacing: 8) { label }
                 .font(Fonts.ui(14, weight: isOn ? .bold : .medium))
                 .foregroundStyle(isOn ? Tokens.text : Tokens.textDim)
                 .padding(.horizontal, 12)
@@ -472,7 +472,7 @@ private struct PresetPicker: View {
                     .buttonStyle(.plain)
                     .font(Fonts.ui(13, weight: .semibold))
                     .foregroundStyle(isOn ? Tokens.text : Tokens.textDim)
-                    .padding(.horizontal, 11)
+                    .padding(.horizontal, 12)
                     .frame(height: 26)
                     .background(isOn ? Tokens.raised : .clear, in: RoundedRectangle(cornerRadius: 7))
                     .shadow(color: isOn ? .black.opacity(0.10) : .clear, radius: 2, y: 1)
@@ -483,7 +483,7 @@ private struct PresetPicker: View {
                     }
             }
         }
-        .padding(3)
+        .padding(4)
         .background(Tokens.ghost, in: RoundedRectangle(cornerRadius: 10))
     }
 
@@ -556,13 +556,13 @@ private struct RailButton: View {
         .overlay(alignment: .leading) {
             if isHovered {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(name).font(Fonts.ui(13, weight: .bold))
+                    Text(name).font(Fonts.ui(13, weight: .medium))
                     Text(hint).font(.caption).foregroundStyle(Tokens.textDim)
                     Text(click).font(.caption2).foregroundStyle(Tokens.work)
                 }
                 .fixedSize()
                 .padding(.horizontal, 10)
-                .padding(.vertical, 7)
+                .padding(.vertical, 8)
                 .background(Tokens.raised, in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Tokens.line))
                 .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
@@ -656,7 +656,7 @@ struct PanelBox: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 7) {
+            HStack(spacing: 8) {
                 Image(systemName: Self.symbol(panel)).font(.system(size: 11, weight: .semibold))
                 // Whose files, commits, CI: the selected session's project. Where it doesn't fit, the name loses its
                 // middle, then the title its end — never down to a bare "…".
@@ -706,8 +706,8 @@ struct PanelBox: View {
     }
 
     private func titled(project: String? = nil, tab: String = "") -> some View {
-        HStack(spacing: 7) {
-            Text(Self.title(panel).uppercased()).font(Fonts.ui(11, weight: .bold)).tracking(1.2).lineLimit(1)
+        HStack(spacing: 8) {
+            Text(Self.title(panel)).font(Fonts.label).lineLimit(1)
                 .layoutPriority(1)
             InfoButton(title: Self.title(panel), text: Explain.panel(panel))
             if let project {
@@ -881,7 +881,7 @@ private struct TerminalPane: View {
         let look = store.look(of: session)
         return HStack(spacing: 8) {
             SelectionRing(kind: look.ring)
-            Text(store.project(for: session)?.name ?? "").font(Fonts.ui(14, weight: .bold))
+            Text(store.project(for: session)?.name ?? "").font(Fonts.ui(14, weight: .medium))
                 .lineLimit(1).truncationMode(.middle).layoutPriority(2)
             if store.project(for: session)?.isImportant == true {
                 Image(systemName: "lock.fill").font(.system(size: 10)).foregroundStyle(Tokens.textDim)
@@ -977,7 +977,7 @@ private struct EmptyStateView: View {
     var body: some View {
         VStack(spacing: 14) {
             Text(store.projects.isEmpty ? "Add a project to start" : "No session open")
-                .font(Fonts.ui(28, weight: .bold))
+                .font(Fonts.ui(28, weight: .medium))
             Text(store.projects.isEmpty ? "Use + above: a folder, or one Claude Code already knows." : "Start Claude Code in one of your projects.")
                 .foregroundStyle(Tokens.textDim)
             if !store.projects.isEmpty {
@@ -1211,12 +1211,12 @@ private struct LaunchState: View {
             if !store.isLoginResolved {
                 Text("Starting claude…").foregroundStyle(Tokens.textDim)
             } else if store.loginEnvironment == nil {
-                Text("CLAUDE NOT FOUND").font(Fonts.title(16)).foregroundStyle(Tokens.warn)
+                Text("Claude not found").font(Fonts.title(16)).foregroundStyle(Tokens.warn)
                 Text("meepo asks your login shell ($SHELL -l -i) for `claude` and got nothing: it isn't installed, it's only an alias, or ~/.zshrc took over 15 s.")
                     .font(.caption).foregroundStyle(Tokens.text).multilineTextAlignment(.center)
                 Text("curl -fsSL https://claude.ai/install.sh | bash")
                     .font(Fonts.mono(12)).foregroundStyle(Tokens.screen).textSelection(.enabled)
-                Button("RETRY") { Task { await store.resolveLogin() } }
+                Button("Retry") { Task { await store.resolveLogin() } }
                     .buttonStyle(PixelButtonStyle())
             }
         }
@@ -1235,7 +1235,7 @@ private struct UpdateBadge: View {
             Text("↓ \(version)").font(Fonts.mono(12)).foregroundStyle(Tokens.textDim)
                 .help("Downloading meepo \(version)")
         case let .ready(version, notes):
-            Button("\(version) READY") {
+            Button("\(version) ready") {
                 store.confirmation = PixelConfirmation(
                     title: "RESTART INTO \(version.uppercased())?",
                     message: (notes.isEmpty ? "" : String(notes.prefix(400)) + "\n\n")

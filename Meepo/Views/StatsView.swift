@@ -27,7 +27,7 @@ struct StatsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("STATS").font(Fonts.title(18)).foregroundStyle(Tokens.text)
+                Text("Stats").font(Fonts.title(18)).foregroundStyle(Tokens.text)
                 ForEach([false, true], id: \.self) { impact in
                     Button(impact ? "Impact" : "Tokens") { isImpact = impact }
                         .buttonStyle(PixelButtonStyle())
@@ -48,7 +48,7 @@ struct StatsView: View {
             } else {
             HStack(alignment: .firstTextBaseline) {
                 Text(TokenFormat.short(stats.total.total))
-                    .font(Fonts.mono(28).bold())
+                    .font(Fonts.mono(28).weight(.medium))
                     .foregroundStyle(Tokens.selection)
                 Text("tokens").foregroundStyle(Tokens.textDim)
                 if period == .all, let since {
@@ -154,7 +154,7 @@ private struct ImpactTable: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title.uppercased()).font(Fonts.title(16)).foregroundStyle(Tokens.text)
+            Text(title).font(Fonts.title(16)).foregroundStyle(Tokens.text)
             Grid(alignment: .trailing, horizontalSpacing: 14, verticalSpacing: 4) {
                 GridRow {
                     Text("").gridColumnAlignment(.leading)
@@ -171,7 +171,7 @@ private struct ImpactTable: View {
                     let t = row.totals
                     GridRow {
                         Text(row.label).foregroundStyle(Tokens.text)
-                        Text(row.mode?.rawValue ?? "").font(Fonts.ui(11, weight: .bold)).foregroundStyle(Self.color(row.mode))
+                        Text(row.mode?.rawValue ?? "").font(Fonts.label).foregroundStyle(Self.color(row.mode))
                         cell("\(t.hours)")
                         cell(t.shippedPerHour.map { $0.formatted(.number.precision(.fractionLength(2))) }, help: "\(t.shipped) commits")
                         cell(t.reworkShare.map(Self.percent), help: "\(t.rework) of \(t.shipped)")
@@ -208,7 +208,7 @@ private struct UsageTable: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title.uppercased()).font(Fonts.title(16)).foregroundStyle(Tokens.text)
+            Text(title).font(Fonts.title(16)).foregroundStyle(Tokens.text)
             Grid(alignment: .trailing, horizontalSpacing: 14, verticalSpacing: 4) {
                 GridRow {
                     Text("").gridColumnAlignment(.leading)
@@ -245,7 +245,7 @@ struct SettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("SETTINGS").font(Fonts.title(18)).foregroundStyle(Tokens.text)
+                Text("Settings").font(Fonts.title(18)).foregroundStyle(Tokens.text)
                 Spacer()
                 Button("Close") { dismiss() }
                     .buttonStyle(PixelButtonStyle())
@@ -269,19 +269,19 @@ struct SettingsView: View {
                         .font(.caption)
                         .foregroundStyle(Tokens.textDim)
                         .fixedSize(horizontal: false, vertical: true)
-                    // A build from source (scripts/install.sh) has no releases to follow: RESTART comes from the build.
+                    // A build from source (scripts/install.sh) has no releases to follow: Restart comes from the build.
                     if Updater.currentVersion != nil { FieldRow("Updates") {
                         HStack(spacing: 6) {
-                            Button(store.autoUpdate ? "AUTO" : "OFF") { store.autoUpdate.toggle() }
+                            Button(store.autoUpdate ? "Auto" : "Off") { store.autoUpdate.toggle() }
                                 .help("Download new versions in the background and install them when meepo quits")
-                            PixelMenu(selection: store.updateChannel.rawValue.uppercased()) {
+                            PixelMenu(selection: store.updateChannel.rawValue.capitalized) {
                                 ForEach(Updater.Channel.allCases, id: \.self) { channel in
                                     Button(channel == .beta ? "Beta — newest, may have rough edges" : "Stable — releases only") {
                                         store.updateChannel = channel
                                     }
                                 }
                             }
-                            Button("CHECK NOW") { Task { await store.checkForUpdates(userInitiated: true) } }
+                            Button("Check now") { Task { await store.checkForUpdates(userInitiated: true) } }
                                 .help("Same as `meepo update` in a terminal")
                         }
                         .buttonStyle(PixelButtonStyle())
@@ -296,22 +296,22 @@ struct SettingsView: View {
                         .help("EXPLAIN, Explain for users, DRAW, skill drafts and release notes. Haiku is about 5× cheaper than Opus for the same explanation.")
                     }
                     FieldRow("Guided mode") {
-                        Button(store.guidedMode ? "ON" : "OFF") { store.setGuidedMode(!store.guidedMode) }
+                        Button(store.guidedMode ? "On" : "Off") { store.setGuidedMode(!store.guidedMode) }
                             .buttonStyle(PixelButtonStyle())
                             .help("Claude explains as it works and asks before what's hard to undo (git push, rm -rf, .env)")
                     }
                     FieldRow("Everything else") {
-                        Button(store.showsEverything ? "SHOWN" : "HIDDEN") { store.showsEverything.toggle() }
+                        Button(store.showsEverything ? "Shown" : "Hidden") { store.showsEverything.toggle() }
                             .buttonStyle(PixelButtonStyle())
                             .help("Source Control, CI, Events, Needs you, What changed, the stage bar under the terminal, layouts, 1/2/4 terminals and the menu's extras. Hidden: CI isn't watched either; your layout stays as you arranged it")
                     }
                     FieldRow("Remote Control for new sessions") {
-                        Button(store.remoteControlForNewSessions ? "ON" : "OFF") { store.remoteControlForNewSessions.toggle() }
+                        Button(store.remoteControlForNewSessions ? "On" : "Off") { store.remoteControlForNewSessions.toggle() }
                             .buttonStyle(PixelButtonStyle())
                             .help("claude --remote-control \"project · branch\": sessions show up in the Claude app and claude.ai (needs a claude.ai login)")
                     }
                     FieldRow("Appearance") {
-                        PixelMenu(selection: store.appearance.title.uppercased()) {
+                        PixelMenu(selection: store.appearance.title) {
                             ForEach(AppStore.Appearance.allCases, id: \.self) { item in
                                 Button(item == .system ? "System — follows macOS" : item.title) { store.appearance = item }
                             }
@@ -319,22 +319,22 @@ struct SettingsView: View {
                     }
                     FieldRow("Learn from how I use meepo") {
                         HStack(spacing: 6) {
-                            Button(store.learnsUsage ? "ON" : "OFF") { store.learnsUsage.toggle() }
-                            Button("FORGET") { store.forgetUsage() }
+                            Button(store.learnsUsage ? "On" : "Off") { store.learnsUsage.toggle() }
+                            Button("Forget") { store.forgetUsage() }
                                 .help("Deletes every count so far")
                         }
                         .buttonStyle(PixelButtonStyle())
                         .help("Counts which panels and buttons you use, on this Mac only — no text, nothing sent. Automations then suggests hiding what you never touch.")
                     }
                     if store.showsEverything { FieldRow("Server shells open") {
-                        PixelMenu(selection: store.shellsBeside ? "BESIDE THE SESSION" : "IN A NEW TAB") {
+                        PixelMenu(selection: store.shellsBeside ? "Beside the session" : "In a new tab") {
                             Button("Beside the session — two terminals side by side") { store.shellsBeside = true }
                             Button("In a new tab") { store.shellsBeside = false }
                         }
                         .help("Where Servers → Open shell and + → Server Shell put ssh")
                     } }
                     FieldRow("Screenshot to a session") {
-                        PixelMenu(selection: store.screenshotHotKey.isEmpty ? "OFF" : store.screenshotHotKey) {
+                        PixelMenu(selection: store.screenshotHotKey.isEmpty ? "Off" : store.screenshotHotKey) {
                             ForEach(GlobalHotKey.combos) { combo in Button(combo.title) { store.screenshotHotKey = combo.title } }
                             Button("Off") { store.screenshotHotKey = "" }
                         }
@@ -363,7 +363,7 @@ struct StagesEditor: View {
         @Bindable var store = store
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("STAGES").font(Fonts.title(16)).foregroundStyle(Tokens.text)
+                Text("Stages").font(Fonts.title(16)).foregroundStyle(Tokens.text)
                 Spacer()
                 Button("Reset") { store.stages = Stage.defaults }.buttonStyle(PixelButtonStyle())
             }

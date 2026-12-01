@@ -16,7 +16,7 @@ struct DatabasesView: View {
                     ForEach(store.projects) { project in
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
-                                Text(project.name.uppercased()).font(Fonts.title(14))
+                                Text(project.name).font(Fonts.title(14))
                                     .foregroundStyle(store.databases(of: project.id).isEmpty ? Tokens.textDim : Tokens.text)
                                 Spacer()
                                 Button("Add database…") { settingUp = project }
@@ -26,7 +26,7 @@ struct DatabasesView: View {
                                     Text(database.label).font(Fonts.ui(13, weight: .semibold))
                                     Text(Postgres.masked(database.url)).font(Fonts.mono(11)).foregroundStyle(Tokens.textDim).lineLimit(1).truncationMode(.middle)
                                     Spacer()
-                                    Button(database.asksEachQuery ? "ASKS FIRST" : "NO ASKING") { store.setAsksEachQuery(database, !database.asksEachQuery) }
+                                    Button(database.asksEachQuery ? "Asks first" : "No asking") { store.setAsksEachQuery(database, !database.asksEachQuery) }
                                         .help(database.asksEachQuery
                                               ? "Every query Claude makes shows its SQL and waits for Allow. Click to stop asking (sessions started from now on)."
                                               : "Claude runs its read-only queries without asking. Click to see and allow each one first — for production.")
@@ -113,7 +113,7 @@ struct DatabaseSetupSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text(mode == .manual && step < 4 ? "ADD DATABASE · STEP \(step) OF 4" : "ADD DATABASE").font(Fonts.title(16))
+                Text(mode == .manual && step < 4 ? "Add database · step \(step) of 4" : "Add database").font(Fonts.title(16))
                 Spacer()
                 Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
             }
@@ -156,7 +156,7 @@ struct DatabaseSetupSheet: View {
     // The choice: databases meepo found — on the project's servers (one button), or in its files on this Mac.
     private var choose: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Give Claude read-only access to a database").font(Fonts.ui(18, weight: .bold))
+            Text("Give Claude read-only access to a database").font(Fonts.ui(18, weight: .medium))
             explain("Claude can then look at data to answer and debug — and can never change it: the database itself refuses.")
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
@@ -227,7 +227,7 @@ struct DatabaseSetupSheet: View {
         let server = store.servers.first { $0.id == serverId }?.title ?? "the server"
         let preview = Postgres.createRoleCommand(in: item, sql: "…")?.replacingOccurrences(of: "echo \(Data("…".utf8).base64EncodedString())", with: "echo <the SQL below, base64>") ?? ""
         return VStack(alignment: .leading, spacing: 10) {
-            Text("\(item.database) on \(server)").font(Fonts.ui(18, weight: .bold))
+            Text("\(item.database) on \(server)").font(Fonts.ui(18, weight: .medium))
             explain("meepo will:")
             VStack(alignment: .leading, spacing: 6) {
                 explain("1. Create a login \(Postgres.role) inside \(item.container) — as \(item.user), over the container's own socket, so no password is needed. It can only read (SELECT): every transaction is read only, a query stops after 15 s.")
@@ -265,7 +265,7 @@ struct DatabaseSetupSheet: View {
     // 1. Where it is, and who that address logs in as.
     private var where_: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Where is the database?").font(Fonts.ui(18, weight: .bold))
+            Text("Where is the database?").font(Fonts.ui(18, weight: .medium))
             explain("Pick the address Claude uses now, or paste one (postgresql://user:password@host:port/name). meepo connects read only to see who that user is — nothing in the database changes.")
             if !store.servers(of: projectId).isEmpty {
                 HStack(spacing: 8) {
@@ -333,7 +333,7 @@ struct DatabaseSetupSheet: View {
     // 2. The role, explained, run by the owner once.
     private var role: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("A role that can only read").font(Fonts.ui(18, weight: .bold))
+            Text("A role that can only read").font(Fonts.ui(18, weight: .medium))
             explain("This makes \(Postgres.role): it can log in and read (SELECT) every table in \(database), now and later ones. Every transaction is read only and a query stops after 15 s. It can't change data or tables — the database itself refuses. Creating it needs the owner (\(owner?.user ?? "that user")), once.")
             ScrollView {
                 Text(sql).font(Fonts.mono(11)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(8)
@@ -366,7 +366,7 @@ struct DatabaseSetupSheet: View {
         let user = usesAsItIs ? owner?.user ?? "that user" : Postgres.role
         let url = usesAsItIs ? connectURL : roleURL
         return VStack(alignment: .leading, spacing: 10) {
-            Text("Claude reads as \(user)").font(Fonts.ui(18, weight: .bold))
+            Text("Claude reads as \(user)").font(Fonts.ui(18, weight: .medium))
             explain(usesAsItIs
                     ? "This project's .mcp.json gets a postgres server for this database, logging in as \(user) — it can only read. Your other servers stay as they are; a backup of the file goes to ~/.meepo/backups (Tools → Changes can undo it). Claude reads .mcp.json when a session starts."
                     : "In this project's .mcp.json, Claude's postgres server switches from \(owner?.user ?? "the old user") to \(Postgres.role). A backup of the file goes to ~/.meepo/backups (Tools → Changes can undo it). Claude reads .mcp.json when a session starts.")
@@ -386,7 +386,7 @@ struct DatabaseSetupSheet: View {
     private var done: some View {
         let running = store.sessions.filter { $0.projectId == projectId && $0.sshHost == nil && $0.id.map(store.runningSessionIds.contains) == true }
         return VStack(alignment: .leading, spacing: 10) {
-            Text("Done").font(Fonts.ui(18, weight: .bold))
+            Text("Done").font(Fonts.ui(18, weight: .medium))
             explain("Claude reads \(database) as \(usesAsItIs ? owner?.user ?? "that user" : Postgres.role): it can look at data, never change it. Ask it, for example: “which tables hold payments, and how many rows came in yesterday?”")
             if !running.isEmpty, !restarted {
                 explain("\(running.count == 1 ? "1 session" : "\(running.count) sessions") of this project started before the change. A restart continues the same conversation with the new access.")
@@ -558,7 +558,7 @@ struct SchemaSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("SCHEMA · \(database.label)").font(Fonts.title(16))
+                Text("Schema · \(database.label)").font(Fonts.title(16))
                 if let took { Text("\(tables.count) tables · \(took.formatted(.units(allowed: [.seconds, .milliseconds], width: .narrow)))").font(.caption).foregroundStyle(Tokens.textDim) }
                 Spacer()
                 Button("Refresh") { load(refresh: true) }.disabled(loading)

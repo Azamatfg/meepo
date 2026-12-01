@@ -29,7 +29,7 @@ struct SetupView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .padding(22)
+        .padding(24)
         .frame(width: 640, height: 560)
         .paperSheet()
         .onAppear { findings = store.setupFindings() }
@@ -39,9 +39,9 @@ struct SetupView: View {
         let isFixed = fixed.contains(finding.id)
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 10) {
-                SelectionRing(kind: isFixed ? .working : .sync, size: 9).padding(.top, 5)
+                SelectionRing(kind: isFixed ? .working : .sync, size: 9).padding(.top, 4)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(finding.title).font(Fonts.ui(16, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+                    Text(finding.title).font(Fonts.ui(16, weight: .medium)).fixedSize(horizontal: false, vertical: true)
                     Text(finding.detail).foregroundStyle(Tokens.textDim).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)

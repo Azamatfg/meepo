@@ -18,7 +18,7 @@ struct ToolsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("TOOLS").font(Fonts.title(18)).foregroundStyle(Tokens.text)
+                Text("Tools").font(Fonts.title(18)).foregroundStyle(Tokens.text)
                 ForEach(Tab.allCases, id: \.self) { item in
                     Button(item.rawValue) { tab = item }
                         .overlay { if tab == item { Bevel(raised: false) } }
@@ -74,7 +74,7 @@ private struct DockerView: View {
     private func safeToClear(_ space: Docker.Space) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("SAFE TO CLEAR").font(Fonts.title(14)).foregroundStyle(Tokens.text)
+                Text("Safe to clear").font(Fonts.title(14)).foregroundStyle(Tokens.text)
                 Spacer()
                 Button(isClearing ? "Clearing…" : "Clear ≈\(Docker.size(space.safeBytes))…") { confirmClear(space) }
                     .buttonStyle(PixelButtonStyle(isPrimary: true))
@@ -110,7 +110,7 @@ private struct DockerView: View {
     private func savedData(_ space: Docker.Space) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
-                Text("PROJECTS' SAVED DATA").font(Fonts.title(14)).foregroundStyle(Tokens.text)
+                Text("Projects' saved data").font(Fonts.title(14)).foregroundStyle(Tokens.text)
                 Text(Docker.size(space.owners.reduce(0) { $0 + $1.bytes })).font(Fonts.mono(12)).foregroundStyle(Tokens.textDim)
             }
             Text("Databases and files your projects' containers keep between restarts (volumes). Not junk — meepo never clears them in bulk. Delete is there only for a volume no container uses, and it can't be undone.")
@@ -267,7 +267,7 @@ private struct ChangesView: View {
                                     .font(Fonts.mono(11)).foregroundStyle(Tokens.textDim).lineLimit(1).truncationMode(.middle)
                             }
                             Spacer()
-                            Button("RESTORE") {
+                            Button("Restore") {
                                 confirmation = PixelConfirmation(
                                     title: "RESTORE \(URL(filePath: entry.file).lastPathComponent.uppercased())?",
                                     message: entry.backup == nil

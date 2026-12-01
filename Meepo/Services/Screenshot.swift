@@ -177,7 +177,7 @@ private struct ShotPicker: View {
                 .aspectRatio(contentMode: .fit)
                 .frame(maxWidth: .infinity, maxHeight: 180)
                 .pixelFrame(4)
-            Text("SEND TO").font(Fonts.title(16)).foregroundStyle(Tokens.text)
+            Text("Send to").font(Fonts.title(16)).foregroundStyle(Tokens.text)
             if choices.isEmpty {
                 Text("No running sessions").foregroundStyle(Tokens.textDim)
             }

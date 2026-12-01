@@ -58,12 +58,12 @@ struct PixelButtonStyle: ButtonStyle {
         var body: some View {
             let (large, compact, isPrimary) = (style.large, style.compact, style.isPrimary)
             configuration.label
-            .font(Fonts.ui(large ? 15 : 13, weight: .semibold))
+            .font(Fonts.ui(large ? 15 : 13, weight: .medium))
             .foregroundStyle(isPrimary ? Tokens.surface : Tokens.text)
             .lineLimit(1)
             .fixedSize()
-            .padding(.horizontal, large ? 18 : compact ? 9 : 12)
-            .padding(.vertical, large ? 9 : compact ? 4 : 6)
+            .padding(.horizontal, large ? 16 : compact ? 8 : 12)
+            .padding(.vertical, large ? 8 : compact ? 4 : 6)
             .background(isPrimary ? Tokens.text : Tokens.ghost, in: Capsule())
             .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.7 : 1)
         }
@@ -161,7 +161,7 @@ extension View {
                     Tokens.text.opacity(0.18)
                         .onTapGesture { confirmation.wrappedValue = nil; pending.onCancel?() }
                     VStack(alignment: .leading, spacing: 12) {
-                        Text(pending.title.capitalizedSentence).font(Fonts.ui(20, weight: .bold)).foregroundStyle(Tokens.text)
+                        Text(pending.title.capitalizedSentence).font(Fonts.ui(20, weight: .medium)).foregroundStyle(Tokens.text)
                             .fixedSize(horizontal: false, vertical: true)
                         if let message = pending.message {
                             Text(message).font(Fonts.ui(14)).foregroundStyle(Tokens.textDim)
@@ -191,7 +191,7 @@ extension View {
                             .buttonStyle(DestructiveAwareStyle(isDestructive: pending.isDestructive))
                         }
                     }
-                    .padding(22)
+                    .padding(24)
                     .frame(maxWidth: 460)
                     .background(Tokens.raised, in: RoundedRectangle(cornerRadius: 16))
                     .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.line))
@@ -209,7 +209,7 @@ private struct DestructiveAwareStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Fonts.ui(13, weight: .semibold))
+            .font(Fonts.ui(13, weight: .medium))
             .foregroundStyle(Tokens.raised)
             .lineLimit(1)
             .fixedSize()

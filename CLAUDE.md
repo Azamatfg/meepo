@@ -70,5 +70,5 @@ Subagents: `code-reviewer`, `security-auditor`.
 ## Conventions
 
 - Коммиты на английском: feat/fix/chore prefix; коммит/push — только по явной просьбе
-- UI на английском (решение 2026-09-23: пиксельный шрифт Silkscreen без кириллицы); общение с пользователем — по-русски
+- UI на английском (решение 2026-09-23); шрифты — `Fonts` в `Meepo/Design/Tokens.swift`: TT Commons (или системный), JetBrains Mono для цифр и кода. Подписи в обычном регистре, без капса и разрядки, веса 400–500 (unslop, 2026-12-01). Общение с пользователем — по-русски
 - Следуй правилам из `~/.claude/CLAUDE.md` (simplicity, surgical changes)

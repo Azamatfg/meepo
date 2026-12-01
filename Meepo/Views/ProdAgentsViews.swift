@@ -13,9 +13,9 @@ struct ProdAgentsSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(t("AGENTS IN PRODUCTION", "АГЕНТЫ НА ПРОДЕ")).font(Fonts.ui(11, weight: .bold)).tracking(1.4).foregroundStyle(Tokens.textDim)
+                Text(t("Agents in production", "Агенты на проде")).font(Fonts.label).foregroundStyle(Tokens.textDim)
                 Spacer()
-                Button(t("+ ADD", "+ ДОБАВИТЬ")) { isAdding = true }.buttonStyle(PixelButtonStyle(compact: true))
+                Button(t("+ Add", "+ Добавить")) { isAdding = true }.buttonStyle(PixelButtonStyle(compact: true))
                     .help(t("An agent of yours running in a container on a project's server", "Твой агент в контейнере на сервере проекта"))
                     // Its own view: two sheets on one view and SwiftUI shows only one (2026-11-29: "+ ADD" did nothing).
                     .sheet(isPresented: $isAdding) { AddProdAgentSheet(isRussian: isRussian) }
@@ -37,12 +37,12 @@ struct ProdAgentsSection: View {
     private func card(_ agent: ProdAgent) -> some View {
         let health = agent.id.flatMap { store.prodAgentHealth[$0] }
         let project = store.projects.first { $0.id == agent.projectId }?.name ?? "?"
-        return VStack(alignment: .leading, spacing: 5) {
+        return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 Circle().fill(health == nil ? Tokens.idle : health!.isUp ? Tokens.added : Tokens.need).frame(width: 8, height: 8)
                 Text(agent.name).font(Fonts.ui(14, weight: .semibold)).lineLimit(1)
                 Spacer()
-                Button(t("INVESTIGATE", "РАЗОБРАТЬСЯ")) { store.investigate(agent) }
+                Button(t("Investigate", "Разобраться")) { store.investigate(agent) }
                     .buttonStyle(PixelButtonStyle(compact: true, isPrimary: health.map { !$0.isUp || !$0.errors.isEmpty } ?? false))
                     .help(t("A Claude Code session in its code with today's errors; the server isn't touched from it",
                             "Сессия Claude Code в его коде с ошибками за день; сервер из неё не трогается"))
@@ -128,7 +128,7 @@ struct AddProdAgentSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(t("Add an agent", "Добавить агента")).font(Fonts.ui(20, weight: .bold))
+            Text(t("Add an agent", "Добавить агента")).font(Fonts.ui(20, weight: .medium))
             Text(t("Meepo reads its container over ssh: state, restarts, error lines of the last day. Nothing else runs there.",
                    "Meepo читает его контейнер по ssh: состояние, рестарты, строки ошибок за сутки. Больше там ничего не запускается."))
                 .foregroundStyle(Tokens.textDim).fixedSize(horizontal: false, vertical: true)
@@ -165,7 +165,7 @@ struct AddProdAgentSheet: View {
                 .disabled(serverId == nil || container.isEmpty)
             }
         }
-        .padding(22)
+        .padding(24)
         .frame(width: 480)
         .paperSheet()
     }
@@ -204,10 +204,10 @@ struct ProdAgentStatsSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(t("The day's numbers · \(agent.name)", "Цифры дня · \(agent.name)")).font(Fonts.ui(20, weight: .bold))
+            Text(t("The day's numbers · \(agent.name)", "Цифры дня · \(agent.name)")).font(Fonts.ui(20, weight: .medium))
             if agent.container.isEmpty || agent.biURL != nil { bi } else { scriptForm }
         }
-        .padding(22)
+        .padding(24)
         .frame(width: 720)
         .paperSheet()
         .onExitCommand(perform: close) // Esc even while a field has the keyboard

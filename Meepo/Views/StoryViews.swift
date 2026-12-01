@@ -22,7 +22,7 @@ struct EventStoryList: View {
         let isOpen = openLine == line.id
         return VStack(alignment: .leading, spacing: 4) {
             Button { openLine = isOpen ? nil : line.id } label: {
-                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: line.icon).font(.system(size: 11)).frame(width: 14)
                         .foregroundStyle(line.isFailure ? Tokens.danger : line.needsYou ? Tokens.need : Tokens.textDim)
                     Text(line.title).font(Fonts.ui(13, weight: line.needsYou ? .semibold : .regular))
@@ -51,7 +51,7 @@ struct EventStoryList: View {
                 .padding(.leading, 21)
             }
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 4)
     }
 }
 
@@ -143,7 +143,7 @@ struct TodayList: View {
 
     private func projectBlock(_ project: Project, rows: [Row], now: Date) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(project.name).font(Fonts.ui(15, weight: .bold))
+            Text(project.name).font(Fonts.ui(15, weight: .medium))
             ForEach(rows) { row in rowView(row, project: project, now: now) }
         }
         .padding(14)
@@ -165,7 +165,7 @@ struct TodayList: View {
         return VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(time ?? "now").font(Fonts.mono(11)).foregroundStyle(Tokens.textDim).frame(width: 44, alignment: .leading)
-                Text(badge).font(Fonts.ui(10, weight: .bold)).tracking(0.8).foregroundStyle(color)
+                Text(badge).font(Fonts.label).foregroundStyle(color)
                     .lineLimit(1).frame(width: 70, alignment: .leading) // the titles line up whatever the badge
                 Button { openInSession(row, project: project) } label: {
                     Text(title(row, pending: pending, count: count)).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
@@ -191,7 +191,7 @@ struct TodayList: View {
                 }
             }
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 4)
     }
 
     /// "Импорт графика из Excel — 5 requests"; NOW: "Refunds for Kaspi — 4 files not committed · 2 requests".

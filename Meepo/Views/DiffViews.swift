@@ -98,7 +98,7 @@ struct DiffViewer: View {
 
     private var fileList: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("CHANGES").font(.system(size: 11, weight: .semibold)).foregroundStyle(Tokens.vsTextDim)
+            Text("Changes").font(.system(size: 11, weight: .semibold)).foregroundStyle(Tokens.vsTextDim)
                 .padding(.horizontal, 12).frame(height: 35, alignment: .leading)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {

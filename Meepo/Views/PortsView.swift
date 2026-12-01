@@ -32,13 +32,13 @@ struct PortsView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             if group.kind == .apps {
                                 Button { showsApps.toggle() } label: {
-                                    Text("\(showsApps ? "▾" : "▸") \(group.title.uppercased()) (\(group.rows.count))")
+                                    Text("\(showsApps ? "▾" : "▸") \(group.title) (\(group.rows.count))")
                                         .font(Fonts.title(14)).foregroundStyle(Tokens.textDim)
                                 }
                                 .buttonStyle(.plain)
                                 .help("Apps, parts of macOS and services that start by themselves (like Homebrew's) listen here too. meepo shows them so you know what holds a port, and never stops them: a service would start again, an app could break.")
                             } else {
-                                Text(group.title.uppercased()).font(Fonts.title(14))
+                                Text(group.title).font(Fonts.title(14))
                                     .foregroundStyle(group.kind == .project ? Tokens.text : Tokens.textDim)
                             }
                             if group.kind != .apps || showsApps {

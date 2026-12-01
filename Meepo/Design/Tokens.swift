@@ -101,8 +101,11 @@ enum Fonts {
         hasCommons ? .custom("TT Commons", size: size).weight(weight) : .system(size: size, weight: weight)
     }
 
-    /// Headings and labels. v1 passed 16 — the pixel font's minimum — for small labels; those become 14.
-    static func title(_ size: CGFloat = 16) -> Font { ui(size <= 16 ? 14 : size, weight: .bold) }
+    /// Headings: medium, sizes up to 16 render at 14.
+    static func title(_ size: CGFloat = 16) -> Font { ui(size <= 16 ? 14 : size, weight: .medium) }
+    /// Small section labels: sentence case, no tracking, medium. One place for the rule.
+    static let label = ui(11, weight: .medium)
+
     static func mono(_ size: CGFloat = 13) -> Font { .custom("JetBrains Mono", size: size) }
 
     static func terminal(_ size: CGFloat = 13) -> NSFont {

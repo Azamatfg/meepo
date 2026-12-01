@@ -26,7 +26,7 @@ struct NewSessionSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("NEW SESSION").font(Fonts.title(18)).foregroundStyle(Tokens.text)
+            Text("New session").font(Fonts.title(18)).foregroundStyle(Tokens.text)
             FieldRow("Project") {
                 PixelMenu(selection: workspace.map { "All of \($0)" } ?? store.projects.first { $0.id == projectId }?.name ?? "—") {
                     // A whole workspace: one session across its projects, as "New Session for All of" starts.
@@ -44,7 +44,7 @@ struct NewSessionSheet: View {
                 }
             }
             FieldRow("Worktree") {
-                Button(useWorktree ? "ON" : "OFF") { useWorktree.toggle() }
+                Button(useWorktree ? "On" : "Off") { useWorktree.toggle() }
                     .buttonStyle(PixelButtonStyle())
                     .disabled(!isGit)
                     .overlay { if useWorktree { Rectangle().stroke(Tokens.selection, lineWidth: 2) } }
@@ -132,7 +132,7 @@ struct NewSessionSheet: View {
                 .sunken()
             if projectId != nil {
                 HStack {
-                    Text("OR CONTINUE A PAST CONVERSATION").font(.caption).foregroundStyle(Tokens.textDim)
+                    Text("Or continue a past conversation").font(.caption).foregroundStyle(Tokens.textDim)
                     Spacer()
                     Button(isAllShown ? "This project's" : "From all projects") { isAllShown.toggle() }
                         .buttonStyle(.plain).font(.caption).foregroundStyle(Tokens.work)
@@ -153,7 +153,7 @@ struct NewSessionSheet: View {
                                     Text(conversation.date.formatted(.relative(presentation: .named)))
                                         .font(.caption).foregroundStyle(Tokens.textDim)
                                 }
-                                .padding(.horizontal, 6).padding(.vertical, 3)
+                                .padding(.horizontal, 6).padding(.vertical, 4)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)

@@ -17,18 +17,18 @@ struct ReplaySheet: View {
         let tasks = store.replayTasks.filter { $0.projectId == project?.id }
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("REPLAY").font(Fonts.title(18)).foregroundStyle(Tokens.text)
+                Text("Replay").font(Fonts.title(18)).foregroundStyle(Tokens.text)
                 PixelMenu(selection: project?.name ?? "No projects") {
                     ForEach(store.projects) { item in Button(item.name) { projectId = item.id; taskId = nil; candidates = nil } }
                 }
                 if let project {
-                    Button("ADD…") { Task { candidates = await store.replayCandidates(for: project) } }
+                    Button("Add…") { Task { candidates = await store.replayCandidates(for: project) } }
                         .help("Pick a past commit that added tests")
                 }
                 Spacer()
                 if let activity = store.replayActivity {
                     Text(activity).font(Fonts.mono(11)).foregroundStyle(Tokens.textDim).lineLimit(1)
-                    Button("STOP") { store.stopReplay() }.help("Stops after the run in progress")
+                    Button("Stop") { store.stopReplay() }.help("Stops after the run in progress")
                 }
                 Button("Close") { dismiss() }.keyboardShortcut(confirmation == nil ? .cancelAction : nil)
             }
@@ -98,7 +98,7 @@ private struct CandidateList: View {
                             Text(candidate.sha.prefix(7)).font(Fonts.mono(11)).foregroundStyle(Tokens.textDim)
                             Text(candidate.subject).lineLimit(1)
                             Spacer()
-                            Button("ADD") { store.addReplayTask(candidate, in: project); onDone() }
+                            Button("Add") { store.addReplayTask(candidate, in: project); onDone() }
                                 .disabled(store.replayActivity != nil)
                         }
                         .help(candidate.tests.joined(separator: "\n"))
@@ -138,17 +138,17 @@ private struct TaskEditor: View {
                 .help("Runs after the commit's tests are put in; exit 0 = passed")
             HStack {
                 if instruction != task.instruction || check != task.checkCommand {
-                    Button("SAVE") { var edited = task; edited.instruction = instruction; edited.checkCommand = check; store.updateReplayTask(edited) }
+                    Button("Save") { var edited = task; edited.instruction = instruction; edited.checkCommand = check; store.updateReplayTask(edited) }
                         .disabled(store.replayActivity != nil)
                         .help(store.replayActivity != nil ? "After Replay is done: a validation or run in progress uses the task as it was" : "")
                 }
-                Button("VALIDATE") { store.validateReplayTask(task, in: project) }
+                Button("Validate") { store.validateReplayTask(task, in: project) }
                     .disabled(store.replayActivity != nil)
                     .help("Doing nothing must fail the check, and the commit itself must pass it")
                 Text(task.isValid == true ? "Valid" : task.isValid == false ? "Can't grade fairly: doing nothing passes, or the commit fails" : "")
                     .foregroundStyle(Tokens.textDim)
                 Spacer()
-                Button("DELETE") {
+                Button("Delete") {
                     confirmation = PixelConfirmation(title: "DELETE THIS TASK?", message: "Its runs go too.", action: "DELETE") {
                         store.deleteReplayTask(task.id!)
                     }
@@ -197,7 +197,7 @@ private struct RunPanel: View {
                     ForEach(1...5, id: \.self) { count in Button("×\(count)") { attempts = count } }
                 }
                 .help("Attempts per task and setup: one run is luck")
-                Button("RUN \(valid.count * setups.count * attempts)") { store.runReplay(valid, setups: setups, attempts: attempts) }
+                Button("Run \(valid.count * setups.count * attempts)") { store.runReplay(valid, setups: setups, attempts: attempts) }
                     .disabled(valid.isEmpty || store.replayActivity != nil)
                     .help("Every valid task on every setup, one at a time. Fable and max effort use your limit fastest")
             }
@@ -211,7 +211,7 @@ private struct RunPanel: View {
         let bySetup = Dictionary(grouping: runs, by: \.setup).sorted { $0.key.title < $1.key.title }
         return Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 4) {
             GridRow {
-                ForEach(["SETUP", "PASSED", "COST", "TIME", "BROKE"], id: \.self) { Text($0).foregroundStyle(Tokens.textDim) }
+                ForEach(["Setup", "Passed", "Cost", "Time", "Broke"], id: \.self) { Text($0).foregroundStyle(Tokens.textDim) }
             }
             ForEach(bySetup, id: \.key) { setup, runs in
                 let graded = runs.filter { $0.passed != nil }

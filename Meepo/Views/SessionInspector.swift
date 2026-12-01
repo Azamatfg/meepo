@@ -17,7 +17,7 @@ struct SourceControlPanel: View {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(spacing: 6) {
                                 Image(systemName: "arrow.triangle.branch").font(.system(size: 11, weight: .semibold))
-                                Text(repo.name).font(Fonts.ui(14, weight: .bold))
+                                Text(repo.name).font(Fonts.ui(14, weight: .medium))
                                 if repo.isLinked { Text("also works here").font(.caption2).foregroundStyle(Tokens.work) }
                                 Text(store.sourceControls[repo.path]?.branch ?? "").font(Fonts.mono(11)).foregroundStyle(Tokens.textDim)
                             }
@@ -100,8 +100,8 @@ private struct RepoSourceControl: View {
     }
 
     private func changesGroup(_ scm: GitPanel.SourceControl, path: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            GroupHeader(title: "CHANGES", count: "\(scm.changes.count)", hint: "not committed yet")
+        VStack(alignment: .leading, spacing: 4) {
+            GroupHeader(title: "Changes", count: "\(scm.changes.count)", hint: "not committed yet")
             if scm.changes.isEmpty {
                 Text("Nothing uncommitted.").font(.caption).foregroundStyle(Tokens.textDim)
             }
@@ -126,8 +126,8 @@ private struct RepoSourceControl: View {
 
     private func incomingGroup(_ scm: GitPanel.SourceControl, path: String) -> some View {
         let group = scm.incoming
-        return VStack(alignment: .leading, spacing: 3) {
-            GroupHeader(title: "INCOMING", count: "↓\(group.commits.count)", hint: "from \(scm.upstream ?? "the remote")")
+        return VStack(alignment: .leading, spacing: 4) {
+            GroupHeader(title: "Incoming", count: "↓\(group.commits.count)", hint: "from \(scm.upstream ?? "the remote")")
             ForEach(group.commits) { CommitRow(commit: $0) }
             ForEach(group.files) { change in
                 FileRow(change: change) { compare = Compare(title: "Incoming", files: group.files, selected: change.path, old: group.from, new: group.to) }
@@ -150,8 +150,8 @@ private struct RepoSourceControl: View {
 
     private func outgoingGroup(_ scm: GitPanel.SourceControl, path: String) -> some View {
         let group = scm.outgoing
-        return VStack(alignment: .leading, spacing: 3) {
-            GroupHeader(title: "OUTGOING", count: scm.upstream == nil ? "new branch" : "↑\(group.commits.count)",
+        return VStack(alignment: .leading, spacing: 4) {
+            GroupHeader(title: "Outgoing", count: scm.upstream == nil ? "new branch" : "↑\(group.commits.count)",
                         hint: scm.upstream == nil ? "not on the remote yet" : "to \(scm.upstream ?? "")")
             ForEach(group.commits) { CommitRow(commit: $0) }
             ForEach(group.files) { change in
@@ -167,8 +167,8 @@ private struct RepoSourceControl: View {
 
     /// The branch's last commits with their short hash; a click opens the commit like VS Code's Git Graph hover.
     private func historyGroup(_ scm: GitPanel.SourceControl) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            GroupHeader(title: "HISTORY", count: scm.branch, hint: "last \(scm.history.count) commits")
+        VStack(alignment: .leading, spacing: 4) {
+            GroupHeader(title: "History", count: scm.branch, hint: "last \(scm.history.count) commits")
             ForEach(scm.history) { commit in
                 Button { openedCommit = commit.sha } label: {
                     HStack(spacing: 6) {
@@ -288,7 +288,7 @@ struct CIPanel: View {
 
     private func repoHeader(_ repo: Repo) -> some View {
         HStack(spacing: 6) {
-            Text(repo.name).font(Fonts.ui(14, weight: .bold))
+            Text(repo.name).font(Fonts.ui(14, weight: .medium))
             if repo.isLinked { Text("also works here").font(.caption2).foregroundStyle(Tokens.work) }
         }
     }
@@ -379,7 +379,7 @@ private struct GroupHeader: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(title).font(Fonts.ui(11, weight: .bold)).tracking(1.2).foregroundStyle(Tokens.textDim)
+            Text(title).font(Fonts.label).foregroundStyle(Tokens.textDim)
             Text(count).font(Fonts.mono(12)).foregroundStyle(Tokens.warn)
             Spacer(minLength: 0)
             Text(hint).font(.caption2).foregroundStyle(Tokens.textDim).lineLimit(1).truncationMode(.middle)
@@ -445,7 +445,7 @@ struct CommitCardContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Text(detail.author).font(Fonts.ui(14, weight: .bold))
+                Text(detail.author).font(Fonts.ui(14, weight: .medium))
                 Text(detail.date).font(.caption).foregroundStyle(Tokens.textDim).lineLimit(1)
             }
             ScrollView {
@@ -533,9 +533,9 @@ struct FileRow: View {
     @State private var isHovered = false
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 4) {
             Button(action: onTap) {
-                HStack(spacing: 5) {
+                HStack(spacing: 4) {
                     Image(systemName: FileIcon.symbol(for: change.path)).font(.system(size: 11))
                         .foregroundStyle(FileIcon.color(for: change.path)).frame(width: 14)
                     Text(URL(filePath: change.path).lastPathComponent).font(.system(size: 12))

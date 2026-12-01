@@ -13,12 +13,12 @@ struct NoticedRow: View {
         HStack(alignment: .center, spacing: 18) {
             // A 0.3 button may no longer be a habit in the history: no count to show then.
             if suggestion.count > 0 {
-                Text(isUnused ? "0×" : "\(suggestion.count)×").font(Fonts.ui(isCard ? 40 : 26, weight: .bold)).foregroundStyle(Tokens.work)
+                Text(isUnused ? "0×" : "\(suggestion.count)×").font(Fonts.ui(isCard ? 40 : 26, weight: .medium)).foregroundStyle(Tokens.work)
                     .frame(minWidth: isCard ? 80 : 56, alignment: .leading)
             }
             VStack(alignment: .leading, spacing: 4) {
                 if isCard {
-                    Text(isRetired ? "FROM MEEPO 0.3" : "MEEPO NOTICED").font(Fonts.ui(11, weight: .bold)).tracking(1.2)
+                    Text(isRetired ? "From Meepo 0.3" : "Meepo noticed").font(Fonts.label)
                         .foregroundStyle(Tokens.work)
                 }
                 Text(title).font(Fonts.ui(isCard ? 18 : 15, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
@@ -143,7 +143,7 @@ struct SkillDraftSheet: View {
                 .disabled(isWorking || ClaudeLauncher.worktreeSlug(name).isEmpty || text.isEmpty)
             }
         }
-        .padding(22)
+        .padding(24)
         .frame(width: 680, height: 560)
         .paperSheet()
         .task {

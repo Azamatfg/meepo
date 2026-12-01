@@ -99,7 +99,7 @@ struct StagePanel: View {
                     }
             }
             if let workflows = store.workflowsByProject[session.projectId], !workflows.isEmpty {
-                PixelMenu(selection: "WORKFLOWS") {
+                PixelMenu(selection: "Workflows") {
                     ForEach(workflows) { workflow in
                         Button(workflow.name) { store.runWorkflow(workflow, in: session.id!) }
                     }
@@ -109,7 +109,7 @@ struct StagePanel: View {
             let others = (store.commandsByProject[session.projectId] ?? [])
                 .filter { command in !stages.contains { $0.command == command.name } }
             if !others.isEmpty {
-                Button("MORE ▾") { isMoreShown.toggle() }
+                Button("More ▾") { isMoreShown.toggle() }
                     .buttonStyle(PixelButtonStyle())
                     .popover(isPresented: $isMoreShown, arrowEdge: .top) {
                         CommandList(commands: others) { command in
@@ -123,7 +123,7 @@ struct StagePanel: View {
                     }
             }
             Spacer()
-            Button(store.drawingSessionIds.contains(session.id!) ? "DRAWING…" : "DRAW") { isDrawAsked = true }
+            Button(store.drawingSessionIds.contains(session.id!) ? "Drawing…" : "Draw") { isDrawAsked = true }
                 .buttonStyle(PixelButtonStyle())
                 .help("A picture instead of text: Claude's last answer, what changed, or how something works")
                 .popover(isPresented: $isDrawAsked, arrowEdge: .top) {
@@ -133,13 +133,13 @@ struct StagePanel: View {
                     }
                 }
                 .sheet(item: $drawing) { DiagramSheet(sessionId: session.id!, request: $0) }
-            Button("PHONE") { store.type("/remote-control\r", into: session.id!) }
+            Button("Phone") { store.type("/remote-control\r", into: session.id!) }
                 .buttonStyle(PixelButtonStyle())
                 .help("Turn on Claude Code Remote Control: follow and answer this session from the Claude app or claude.ai")
             // Needs a Claude.ai sign-in; with an API key or a cloud provider Claude Code has no voice.
             if Voice.isAvailable(authMethod: store.claudeAuthMethod) {
                 let listening = store.listeningSessionIds.contains(session.id!)
-                Button(!store.isVoiceOn ? "VOICE" : listening ? "■ STOP" : "SPEAK") {
+                Button(!store.isVoiceOn ? "Voice" : listening ? "■ Stop" : "Speak") {
                     if store.isVoiceOn {
                         store.speak(in: session.id!)
                     } else {
@@ -160,7 +160,7 @@ struct StagePanel: View {
                 }
                 .popover(isPresented: $isVoiceHintShown, arrowEdge: .top) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Voice is on").font(Fonts.ui(14, weight: .bold))
+                        Text("Voice is on").font(Fonts.ui(14, weight: .medium))
                         Text("Click SPEAK and talk, STOP when you're done — the words go into the prompt, not sent. Fix them, SPEAK again to add more, then SEND. Or hold fn+Control while you talk. Holding Space in a terminal does the same. It's Claude Code's /voice: it works in every session, in meepo and outside it; the language is in /config.")
                             .font(Fonts.ui(13)).foregroundStyle(Tokens.textDim).fixedSize(horizontal: false, vertical: true)
                     }
@@ -169,7 +169,7 @@ struct StagePanel: View {
                     .paperSheet()
                 }
                 if store.isVoiceOn {
-                    Button("SEND") { store.sendSpoken(in: session.id!) }
+                    Button("Send") { store.sendSpoken(in: session.id!) }
                         .buttonStyle(PixelButtonStyle())
                         .disabled(listening)
                         .help(listening
@@ -178,7 +178,7 @@ struct StagePanel: View {
                 }
             }
             if store.mergedWorktreeSessionIds.contains(session.id!) {
-                Button("REMOVE WORKTREE") {
+                Button("Remove worktree") {
                     store.confirmation = PixelConfirmation(
                         title: "REMOVE WORKTREE \((session.worktreeName ?? "").uppercased())?",
                         message: "Branch \(session.branch ?? "") is merged. The worktree and the branch are deleted, the session closes.",
@@ -190,13 +190,13 @@ struct StagePanel: View {
                 .help("The branch is merged: delete the worktree and its branch, close this session")
             }
             if store.dirtyProjectIds.contains(session.projectId) {
-                Text("✎ UNCOMMITTED")
+                Text("✎ Uncommitted")
                     .font(Fonts.title(16))
                     .foregroundStyle(Tokens.warn)
                     .help("The project has uncommitted changes")
             }
             if store.canStartImplementation(session) {
-                Button("PLAN → CODE") { isHandoffShown = true }
+                Button("Plan → code") { isHandoffShown = true }
                     .buttonStyle(PixelButtonStyle())
                     .popover(isPresented: $isHandoffShown, arrowEdge: .top) {
                         HandoffNotes(notes: $handoffNotes) {
@@ -209,14 +209,14 @@ struct StagePanel: View {
                     .help("New session on the code stage's model with this plan as its first message")
             }
             if store.triesInARow(session) >= 3, store.look(of: session).ring == .idle {
-                Button("FRESH START") { store.relay(session.id!) }
+                Button("Fresh start") { store.relay(session.id!) }
                     .buttonStyle(PixelButtonStyle())
                     .overlay { Capsule().strokeBorder(Tokens.warn, lineWidth: 1.5) }
                     .disabled(store.relayingSessionIds.contains(session.id!))
                     .help("\(store.triesInARow(session)) tries in a row on the same files. After two corrections a fresh session usually does better: Claude writes down what was learned, and a new session starts with it")
             }
             if let fraction = store.contextFraction(for: session.id!), fraction >= store.relayThreshold {
-                Button("RELAY") { store.relay(session.id!) }
+                Button("Relay") { store.relay(session.id!) }
                     .buttonStyle(PixelButtonStyle())
                     .overlay { Capsule().strokeBorder(Tokens.warn, lineWidth: 1.5) }
                     .disabled(store.relayingSessionIds.contains(session.id!))
@@ -316,7 +316,7 @@ private struct SchedulePrompt: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("WHEN SHOULD IT RUN?").font(Fonts.title(16))
+            Text("When should it run?").font(Fonts.title(16))
             TextField("every weekday at 9am", text: $when)
                 .textFieldStyle(.roundedBorder)
                 .font(Fonts.mono(13))
@@ -341,7 +341,7 @@ private struct TaskPrompt: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("WHAT TO PLAN?").font(Fonts.title(16)).foregroundStyle(Tokens.text)
+            Text("What to plan?").font(Fonts.title(16)).foregroundStyle(Tokens.text)
             TextField("", text: $task)
                 .textFieldStyle(.plain)
                 .font(Fonts.mono(13))
@@ -375,7 +375,7 @@ private struct MissingCommand: View {
         let project = store.projects.first { $0.id == session.projectId }
         let sources = store.commandSources(command, excluding: session.projectId)
         VStack(alignment: .leading, spacing: 8) {
-            Text("NO /\(command.uppercased())").font(Fonts.title(16)).foregroundStyle(Tokens.text)
+            Text("No /\(command)").font(Fonts.title(16)).foregroundStyle(Tokens.text)
             Text("\(project?.name ?? "This project") has no /\(command) command.")
                 .font(.caption).foregroundStyle(Tokens.textDim)
             if sources.isEmpty {
@@ -388,10 +388,10 @@ private struct MissingCommand: View {
                 HStack {
                     Text("From \(source.name):").font(.caption).foregroundStyle(Tokens.text)
                     Spacer()
-                    Button("THIS PROJECT") { store.copyCommand(command, from: source, toProject: project); onDone() }
+                    Button("This project") { store.copyCommand(command, from: source, toProject: project); onDone() }
                         .help("Copy to \(project?.name ?? "")/.claude/commands")
                     if replaced?.isEmpty == true {
-                        Button("ALL PROJECTS") { store.copyCommand(command, from: source, toProject: nil); onDone() }
+                        Button("All projects") { store.copyCommand(command, from: source, toProject: nil); onDone() }
                             .help("Copy to ~/.claude/commands — available in every project, VS Code too")
                     }
                 }
@@ -422,7 +422,7 @@ private struct HandoffNotes: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("NOTES FOR CODE").font(Fonts.title(16)).foregroundStyle(Tokens.text)
+            Text("Notes for code").font(Fonts.title(16)).foregroundStyle(Tokens.text)
             Text("Answers to the plan's questions or extra instructions (optional).")
                 .font(.caption).foregroundStyle(Tokens.textDim)
             TextEditor(text: $notes)
@@ -435,7 +435,7 @@ private struct HandoffNotes: View {
                 .sunken()
             HStack {
                 Spacer()
-                Button("START CODE", action: onStart)
+                Button("Start code", action: onStart)
                     .buttonStyle(PixelButtonStyle())
                     .keyboardShortcut(.return, modifiers: .command)
                     .help("⌘↩")
@@ -454,7 +454,7 @@ private struct DrawPrompt: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("DRAW").font(Fonts.title(14))
+            Text("Draw").font(Fonts.title(14))
             Button("Claude's last answer") { pick(.lastAnswer) }
                 .help("The long answer above, as one picture")
             Button("What changed") { pick(.changes) }
@@ -483,7 +483,7 @@ struct DiagramSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(result?.title ?? "Drawing…").font(Fonts.ui(18, weight: .bold)).lineLimit(1)
+                Text(result?.title ?? "Drawing…").font(Fonts.ui(18, weight: .medium)).lineLimit(1)
                 Spacer()
                 if let result {
                     Button("Copy Mermaid") {

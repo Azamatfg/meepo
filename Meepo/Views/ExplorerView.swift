@@ -85,7 +85,7 @@ struct ExplorerSection: View {
             select(entry)
             if entry.isDirectory { toggle(entry.path) } else { store.editor.open(url(of: entry).path) }
         } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: 4) {
                 if entry.isDirectory {
                     Image(systemName: expanded.contains(entry.path) ? "chevron.down" : "chevron.right")
                         .font(.system(size: 9, weight: .semibold)).foregroundStyle(Tokens.textDim).frame(width: 14)

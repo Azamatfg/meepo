@@ -8,7 +8,7 @@ struct ImportView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("IMPORT FROM CLAUDE CODE").font(Fonts.title(18)).foregroundStyle(Tokens.text)
+                Text("Import from Claude Code").font(Fonts.title(18)).foregroundStyle(Tokens.text)
                 Spacer()
                 Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
             }
@@ -51,7 +51,7 @@ struct ImportList: View {
                 Text("Folders Claude Code worked in — from any editor or terminal. A conversation continues where it stopped.")
                     .font(.caption).foregroundStyle(Tokens.textDim)
                 Spacer()
-                Button("IMPORT \(picked.count)") { importPicked() }
+                Button("Import \(picked.count)") { importPicked() }
                     .buttonStyle(PixelButtonStyle())
                     .disabled(picked.isEmpty)
             }
@@ -94,12 +94,12 @@ private struct RowView: View {
     @Binding var isResumed: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 check(isPicked) { isPicked.toggle() }
                 Text(URL(filePath: folder.path).lastPathComponent).foregroundStyle(Tokens.text)
                 if !folder.isGit {
-                    Text("NO GIT").font(.caption2).foregroundStyle(Tokens.warn)
+                    Text("No git").font(.caption2).foregroundStyle(Tokens.warn)
                         .help("Not a git repository: sessions work, git features stay off until you run git init")
                 }
                 Spacer()
