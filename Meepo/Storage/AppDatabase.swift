@@ -250,6 +250,15 @@ enum AppDatabase {
             try db.alter(table: "replayRun") { t in t.add(column: "baseURL", .text).notNull().defaults(to: "") }
         }
 
+        // Pomodoro: the focuses that ran to their end.
+        migrator.registerMigration("v24-pomodoro") { db in
+            try db.create(table: "pomodoro") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("startedAt", .datetime).notNull().indexed()
+                t.column("seconds", .integer).notNull()
+            }
+        }
+
         // Inbox for what agents find: Meepo writes `active`, an agent's sqlite3 INSERT that names no status gets `inbox`.
         migrator.registerMigration("v25-task-status") { db in
             try db.alter(table: "task") { t in t.add(column: "status", .text).notNull().defaults(to: TaskStatus.inbox.rawValue) }

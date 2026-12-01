@@ -58,8 +58,9 @@ final class TerminalRegistry: NSObject, LocalProcessTerminalViewDelegate {
                login: ClaudeLauncher.LoginEnvironment, remoteControlName: String? = nil, guided: Bool = false,
                asks: [String] = [], attach agentId: String? = nil, mod: URL? = nil) {
         guard let id = session.id, views[id] == nil else { return }
-        var (directory, createWorktree) = ClaudeLauncher.location(worktreeName: session.worktreeName, projectPath: projectPath)
-        if let folder = session.folder, FileManager.default.fileExists(atPath: folder) { directory = folder }
+        // `folder` with a worktree is the repository it belongs to: claude makes it there, then runs inside it.
+        let folder = session.folder.flatMap { FileManager.default.fileExists(atPath: $0) ? $0 : nil }
+        let (directory, createWorktree) = ClaudeLauncher.location(worktreeName: session.worktreeName, projectPath: folder ?? projectPath)
         let view = makeView()
         let bridge = BridgeInstaller()
         let hasBridge = FileManager.default.isExecutableFile(atPath: bridge.scriptURL.path)

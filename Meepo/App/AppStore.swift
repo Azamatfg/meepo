@@ -22,6 +22,8 @@ final class AppStore {
     private let terminals = TerminalRegistry()
     /// Files open above the terminals, VS Code's editor.
     @ObservationIgnored let editor = Editor()
+    /// The focus timer in the status bar and the menu bar.
+    @ObservationIgnored let pomodoro: PomodoroTimer
     private let bridge: BridgeInstaller
     private let usageRoot: URL
     /// Injected so tests (which run inside the app, same bundle id) never touch the user's settings.
@@ -97,6 +99,7 @@ final class AppStore {
         self.bridge = bridge
         self.usageRoot = usageRoot
         self.defaults = defaults
+        pomodoro = PomodoroTimer(db: db, defaults: defaults)
         defaults.removeObject(forKey: "contextWindows") // sizes once set by hand; Claude Code reports the window now
         var stages = Self.load([Stage].self, Self.stagesKey, from: defaults) ?? Stage.defaults
         if !defaults.bool(forKey: Self.methodStagesKey) { // Meepo's method: SPEC before PLAN, REVIEW before SHIP, once
@@ -1359,7 +1362,12 @@ final class AppStore {
         _ = try? await Task.detached { try UsageScanner.scan(root: root, into: db, launched: launched) }.value
         reloadUsage()
         reloadEvents() // the scan may have found tool calls blocked by the user's hooks
-        refreshProjects()
+        // Every 10 s: the files are read off the main thread — on it each pass held up typing (lag.log, 2026-11-20).
+        refreshWorktreesAndChanges()
+        let (reading, generation) = (catalogReading, catalogGeneration)
+        let catalogs = await Task.detached { reading() }.value
+        // A skill made or copied meanwhile was read after this pass started: its own refresh stays.
+        if generation == catalogGeneration { apply(catalogs) }
     }
 
     // MARK: Updates (like Claude Code, 2026-09-25)
@@ -1491,7 +1499,8 @@ final class AppStore {
     func publishWidgetSnapshot() {
         usageToday = usageStats(since: Calendar.current.startOfDay(for: .now)).total.total
         let next = WidgetSnapshot(tokensToday: usageToday,
-                                  activeSessions: sessions.filter { $0.sshHost == nil && runningSessionIds.contains($0.id ?? -1) }.count, waitingSessions: waitingCount, updatedAt: .now)
+                                  activeSessions: sessions.filter { $0.sshHost == nil && runningSessionIds.contains($0.id ?? -1) }.count, waitingSessions: waitingCount, updatedAt: .now,
+                                  pomodoro: pomodoro.widget)
         var previous = widgetSnapshot
         previous.updatedAt = next.updatedAt
         // Unchanged numbers still refresh the file hourly, so the widget can tell Meepo is alive.
@@ -3473,7 +3482,11 @@ final class AppStore {
                 continue
             }
             var worktree: String?
-            if busy.contains(projectId) {
+            // `claude -w` exits with an error outside git. In a folder of several repositories the worktree goes
+            // into the one the task names; a task that names none runs in the folder itself.
+            let project = projects.first { $0.id == projectId }
+            let repo = project.flatMap { GitService.isRepository($0.path) ? $0.path : Repos.named(in: task.text, among: Repos.find(in: $0.path))?.path }
+            if busy.contains(projectId), repo != nil {
                 let base = ClaudeLauncher.worktreeSlug(task.text.split(separator: " ").prefix(4).joined(separator: " "))
                 var name = base.isEmpty ? "task" : base
                 var n = 2
@@ -3481,7 +3494,9 @@ final class AppStore {
                 worktreeNames.insert(name)
                 worktree = name
             }
-            try createSession(projectId: projectId, model: nil, prompt: task.prompt, worktree: worktree)
+            let isNested = worktree != nil && repo != project?.path
+            try createSession(projectId: projectId, model: nil, prompt: task.prompt, worktree: worktree,
+                              extraDirs: isNested ? [project?.path].compactMap { $0 } : [], folder: isNested ? repo : nil)
             busy.insert(projectId)
             task.sessionId = selectedSessionId
             try db.write { try task.update($0) }
@@ -3584,7 +3599,7 @@ final class AppStore {
     /// Folder a session works in: its worktree, or the project itself.
     func workdir(of session: Session) -> String? {
         guard let project = project(for: session) else { return nil }
-        return session.worktreeName.map { ClaudeLauncher.worktreePath($0, projectPath: project.path) } ?? project.path
+        return session.worktreeName.map { ClaudeLauncher.worktreePath($0, projectPath: session.folder ?? project.path) } ?? project.path
     }
 
     /// After the feature is merged: remove the worktree and its branch, close the session.
@@ -3592,8 +3607,9 @@ final class AppStore {
         guard let session = sessions.first(where: { $0.id == sessionId }), let name = session.worktreeName,
               let project = project(for: session) else { return }
         terminals.close(sessionId) // claude keeps the worktree locked while it runs
-        if let error = GitService.removeWorktree(at: ClaudeLauncher.worktreePath(name, projectPath: project.path),
-                                                 branch: "worktree-\(name)", in: project.path) {
+        let root = session.folder ?? project.path
+        if let error = GitService.removeWorktree(at: ClaudeLauncher.worktreePath(name, projectPath: root),
+                                                 branch: "worktree-\(name)", in: root) {
             bridgeError = error
             startTerminalIfNeeded(sessionId)
             return
@@ -3601,13 +3617,19 @@ final class AppStore {
         closeSession(sessionId)
     }
 
-    /// Commands and uncommitted changes per project; cheap, refreshed with usage.
+    /// Commands and uncommitted changes per project, right now: after the user made or copied a skill.
     func refreshProjects() {
+        refreshWorktreesAndChanges()
+        catalogGeneration += 1
+        apply(catalogReading())
+    }
+
+    private func refreshWorktreesAndChanges() {
         // git off the main thread: a status per project and session worktree froze the UI on every pass.
         let worktrees = sessions.compactMap { session -> (id: Int64, branch: String, base: String, path: String)? in
             guard let id = session.id, let name = session.worktreeName, let base = session.worktreeBase,
                   let project = project(for: session) else { return nil }
-            return (id, "worktree-\(name)", base, project.path)
+            return (id, "worktree-\(name)", base, session.folder ?? project.path)
         }
         let repos = projects.compactMap { project in project.id.map { (id: $0, path: project.path) } }
         Task {
@@ -3618,20 +3640,42 @@ final class AppStore {
             if merged != mergedWorktreeSessionIds { mergedWorktreeSessionIds = merged }
             if dirty != dirtyProjectIds { dirtyProjectIds = dirty }
         }
+    }
+
+    private struct Catalogs: Sendable {
         var commands: [Int64: [SlashCommand]] = [:]
         var workflows: [Int64: [Recipes.SavedWorkflow]] = [:]
-        let ownWorkflows = Recipes.savedWorkflows(in: [claudeHome.appending(path: "workflows")])
-        let home = claudeHome.deletingLastPathComponent() // where meepo writes the user's skills, so it reads them there too
-        for project in projects {
-            guard let id = project.id else { continue }
-            commands[id] = CommandCatalog.commands(projectPath: project.path, home: home, mod: modForSessions)
-            workflows[id] = ownWorkflows + Recipes.savedWorkflows(in: [URL(filePath: project.path).appending(path: ".claude/workflows")])
+        var buttonSteps: [String: [Recipes.Step]] = [:]
+    }
+
+    /// Counts the refreshes done at once, so a background pass that started before one doesn't undo it.
+    @ObservationIgnored private var catalogGeneration = 0
+
+    /// Reads every project's commands, skills and workflows from disk; runs on any thread.
+    private var catalogReading: @Sendable () -> Catalogs {
+        let repos = projects.compactMap { project in project.id.map { (id: $0, path: project.path) } }
+        let (claudeHome, mod) = (claudeHome, modForSessions)
+        let buttons = skillButtons.map { (name: $0, file: skillFile($0)) }
+        return {
+            var catalogs = Catalogs()
+            let ownWorkflows = Recipes.savedWorkflows(in: [claudeHome.appending(path: "workflows")])
+            let home = claudeHome.deletingLastPathComponent() // where meepo writes the user's skills, so it reads them there too
+            for project in repos {
+                catalogs.commands[project.id] = CommandCatalog.commands(projectPath: project.path, home: home, mod: mod)
+                catalogs.workflows[project.id] = ownWorkflows
+                    + Recipes.savedWorkflows(in: [URL(filePath: project.path).appending(path: ".claude/workflows")])
+            }
+            catalogs.buttonSteps = Dictionary(uniqueKeysWithValues: buttons.map { button in
+                (button.name, (try? String(contentsOf: button.file, encoding: .utf8)).map(Recipes.steps(inSkill:)) ?? [])
+            })
+            return catalogs
         }
-        commandsByProject = commands
-        workflowsByProject = workflows
-        buttonSteps = Dictionary(uniqueKeysWithValues: skillButtons.map { name in
-            (name, (try? String(contentsOf: skillFile(name), encoding: .utf8)).map(Recipes.steps(inSkill:)) ?? [])
-        })
+    }
+
+    private func apply(_ catalogs: Catalogs) {
+        commandsByProject = catalogs.commands
+        workflowsByProject = catalogs.workflows
+        buttonSteps = catalogs.buttonSteps
     }
 
     // MARK: Projects
@@ -3928,7 +3972,9 @@ final class AppStore {
                        agentId: String? = nil, folder: String? = nil, workspace: String? = nil) throws {
         guard let project = projects.first(where: { $0.id == projectId }) else { return }
         let worktreeName = worktree.map(ClaudeLauncher.worktreeSlug).flatMap { $0.isEmpty ? nil : $0 }
-        if worktreeName != nil { GitService.ensureWorktreesIgnored(in: project.path, backups: backupsDir) }
+        // A worktree belongs to the repository claude starts in: the project, or one inside it (`folder`).
+        let root = worktreeName == nil ? project.path : folder ?? project.path
+        if worktreeName != nil { GitService.ensureWorktreesIgnored(in: root, backups: backupsDir) }
         var session = Session(
             projectId: projectId,
             claudeSessionId: resuming ?? UUID().uuidString.lowercased(),
@@ -3937,7 +3983,7 @@ final class AppStore {
             branch: worktreeName.map { "worktree-\($0)" } ?? GitService.currentBranch(in: project.path),
             stage: stage,
             worktreeName: worktreeName,
-            worktreeBase: worktreeName.flatMap { _ in GitService.headCommit(in: project.path) },
+            worktreeBase: worktreeName.flatMap { _ in GitService.headCommit(in: root) },
             portBase: nextPortBase(),
             status: .idle,
             createdAt: .now,
@@ -4013,7 +4059,8 @@ final class AppStore {
             lastActiveAt: .now,
             name: old.name,
             extraDirs: old.extraDirs,
-            workspace: old.workspace
+            workspace: old.workspace,
+            folder: old.worktreeName == nil ? nil : old.folder // the repository its worktree is in
         )
         try db.write { try fresh.insert($0) }
         if let prompt, !prompt.isEmpty { initialPrompts[fresh.id!] = prompt }

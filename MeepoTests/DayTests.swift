@@ -73,6 +73,46 @@ final class MorningEveningTests: XCTestCase {
         XCTAssertTrue(prompt.contains("- /tmp/shot.png") && prompt.contains("- https://issue/42"))
     }
 
+    /// A folder that holds several repositories is not one itself: `claude -w` exits there with an error.
+    /// The worktree goes into the repository the task names.
+    func testATaskInAFolderOfRepositoriesGetsItsWorktreeInTheOneItNames() throws {
+        let folder = try makeTempRepo().deletingLastPathComponent().appending(path: "plain-" + UUID().uuidString.prefix(8))
+        for name in ["taxi-kolesa", "taxikolesa-mobile", "ops"] {
+            let repo = folder.appending(path: name)
+            try FileManager.default.createDirectory(at: repo, withIntermediateDirectories: true)
+            try git(["init", "-q", "-b", "trunk"], in: repo)
+            try git(["commit", "-q", "--allow-empty", "-m", "init"], in: repo)
+        }
+        try store.addProject(at: folder)
+        let plain = try XCTUnwrap(store.projects.first { $0.name.hasPrefix("plain-") })
+        let ids = try ["First thing", "smart bridge taxi kolesa", "drops in fleety"].map { try XCTUnwrap(store.addTask($0, projectId: plain.id)).id! }
+        try store.launchMorning(ids)
+        func session(_ index: Int) throws -> Session {
+            let id = store.tasks.first { $0.id == ids[index] }?.sessionId
+            return try XCTUnwrap(store.sessions.first { $0.id == id })
+        }
+        let named = try session(1)
+        XCTAssertEqual(named.worktreeName, "smart-bridge-taxi-kolesa")
+        XCTAssertEqual(named.folder, plain.path + "/taxi-kolesa")
+        XCTAssertEqual(store.workdir(of: named), plain.path + "/taxi-kolesa/.claude/worktrees/smart-bridge-taxi-kolesa")
+        XCTAssertNotNil(named.worktreeBase, "the commit of that repository: the folder has none")
+        XCTAssertEqual(named.extraDirs, [plain.path], "the rest of the folder stays in reach")
+        // No repository named ("drops" is not "ops"): in the folder itself, without a worktree.
+        for other in [try session(0), try session(2)] {
+            XCTAssertEqual([other.worktreeName, other.folder], [nil, nil])
+        }
+    }
+
+    func testARepositoryIsNamedByItsWholeWords() {
+        let repos = ["taxi-kolesa", "taxikolesa-mobile", "taxi", "ops"].map { Repo(name: $0, path: "/x/\($0)") }
+        func named(_ text: String) -> String? { Repos.named(in: text, among: repos)?.name }
+        XCTAssertEqual(named("Smart bridge TAXI kolesa"), "taxi-kolesa", "the longer name wins over \"taxi\"")
+        XCTAssertEqual(named("fix taxikolesa_mobile login"), "taxikolesa-mobile")
+        XCTAssertEqual(named("taxi meter"), "taxi")
+        XCTAssertNil(named("drops and kolesa"))
+        XCTAssertNil(named("move ops into taxi"), "two repositories: not ours to choose")
+    }
+
     /// §10: the user's own setup decides names; a sync stage bound to /wrap still yields the next steps.
     func testNextStepsFollowTheConfiguredSyncCommand() throws {
         let index = try XCTUnwrap(store.stages.firstIndex { $0.name == "sync" })

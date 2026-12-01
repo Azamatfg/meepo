@@ -20,6 +20,8 @@ struct MenuBarPanel: View {
                 .buttonStyle(.plain)
             }
             Divider()
+            PomodoroPanel()
+            Divider()
             // All Claude Code usage on this Mac today, like Stats (SPEC §5).
             Text("\(TokenFormat.short(store.usageToday)) tokens today")
                 .font(Fonts.mono(12))

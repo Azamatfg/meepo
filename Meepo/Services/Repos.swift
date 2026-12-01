@@ -30,4 +30,20 @@ enum Repos {
             .map { Repo(name: $0.lastPathComponent, path: url.appending(path: $0.lastPathComponent).path) }
         return nested.isEmpty ? own : nested
     }
+
+    /// The repository a task's text names, by whole words in a row: "smart bridge taxi kolesa" → "taxi-kolesa".
+    /// The longest name wins ("taxi-kolesa" over "taxi"); two different ones named — nil.
+    static func named(in text: String, among repos: [Repo]) -> Repo? {
+        func words(_ string: String) -> [String] { string.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init) }
+        let text = words(text)
+        let hits = repos.compactMap { repo -> (repo: Repo, range: Range<Int>)? in
+            let name = words(repo.name)
+            guard !name.isEmpty, text.count >= name.count,
+                  let start = (0...text.count - name.count).first(where: { Array(text[$0..<$0 + name.count]) == name }) else { return nil }
+            return (repo, start..<start + name.count)
+        }
+        // A name inside a longer one that also matched is the same mention, not a second repository.
+        let outer = hits.filter { hit in !hits.contains { $0.range != hit.range && $0.range.clamped(to: hit.range) == hit.range } }
+        return outer.count == 1 ? outer[0].repo : nil
+    }
 }

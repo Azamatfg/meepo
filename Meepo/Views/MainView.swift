@@ -250,6 +250,7 @@ private struct TitleBar: View {
                     .help("New session or project (⌘N for a session)")
                 }
             }
+            PomodoroChip()
             UpdateBadge()
             if store.showsEverything {
                 PresetPicker()

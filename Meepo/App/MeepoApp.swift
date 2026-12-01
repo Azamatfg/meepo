@@ -31,7 +31,7 @@ struct MeepoApp: App {
             _store = State(initialValue: store)
             hotkeys = HotkeyMonitor(store: store)
             services = isolated ? nil : LiveServices(store: store)
-            if !isolated { BehaviorLog.start(store: store) }
+            if !isolated { LagLog.start(); BehaviorLog.start(store: store) }
         } catch {
             fatalError("Cannot open ~/.meepo/meepo.sqlite: \(error)")
         }
@@ -158,12 +158,7 @@ struct MeepoApp: App {
             MenuBarPanel()
                 .environment(store)
         } label: {
-            // Badge: sessions waiting for the user.
-            let waiting = store.waitingCount
-            HStack {
-                Image(nsImage: MenuBarIcon.mark)
-                if waiting > 0 { Text("\(waiting)") }
-            }
+            MenuBarLabel(store: store)
         }
         .menuBarExtraStyle(.window)
     }
@@ -222,6 +217,12 @@ final class LiveServices {
         let app = Bundle.main.bundleURL
         Task.detached { Updater.unregisterOtherCopies(keeping: app) }
         store.onCINotice = { [weak self] title, body in self?.notifier.postText(title, body) }
+        store.pomodoro.player = FocusSound()
+        store.pomodoro.onChange = { [weak store] in store?.publishWidgetSnapshot() }
+        // A notification rings by itself; without the permission the end of a focus still has to be heard.
+        store.pomodoro.onPhaseEnd = { [weak self, weak store] title, body in
+            if store?.notificationsAllowed == true { self?.notifier.postText(title, body) } else { NSSound(named: "Glass")?.play() }
+        }
         notifier.onOpen = { [weak store] id in
             store?.selectedSessionId = id
             NSApp.activate(ignoringOtherApps: true)

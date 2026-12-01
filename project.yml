@@ -40,7 +40,8 @@ targets:
     platform: macOS
     sources:
       - path: Meepo
-        excludes: ["Resources/Monaco/**", "Resources/Mermaid/**", "Resources/meepo", "Resources/MeepoMod/**"]
+        excludes: ["Resources/Monaco/**", "Resources/Mermaid/**", "Resources/meepo", "Resources/MeepoMod/**",
+                   "Resources/Sounds/README.md"]
       # A folder reference keeps Monaco's vs/ tree intact in the bundle (its loader resolves by path).
       - path: Meepo/Resources/Monaco
         type: folder

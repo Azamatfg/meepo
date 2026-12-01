@@ -7,6 +7,23 @@ struct WidgetSnapshot: Codable, Equatable {
     var activeSessions = 0
     var waitingSessions = 0
     var updatedAt = Date.distantPast
+    /// nil in a file written before meepo had a pomodoro.
+    var pomodoro: Focus?
+
+    /// The pomodoro as the widget needs it: the widget counts down by itself from `endsAt`.
+    struct Focus: Codable, Equatable {
+        /// "Focus", "Break", "Long break".
+        var title: String
+        var isBreak: Bool
+        /// Running: when the phase ends.
+        var endsAt: Date?
+        /// Not running: what is left of a paused phase, or the length of the one to start.
+        var seconds: Int
+        var isPaused: Bool
+        var doneToday: Int
+        /// The focus ran out and the work goes on: the widget counts up from here.
+        var overtimeSince: Date?
+    }
 
     static let appGroup = "ZKXQWVLBRG.com.azamatfg.meepo"
 
