@@ -18,7 +18,7 @@ struct WorkspaceChip: View {
             Divider()
             if let workspace = store.workspace {
                 Button("New Session for All of \(workspace)") { store.newWorkspaceSession() }
-                    .help("Claude in one project of \(workspace), working in all the others too (--add-dir)")
+                    .help("Claude in \(workspace)'s folder, told what each of its folders and projects is")
             } else if !store.workspaceNames.isEmpty {
                 Menu("New Session for All of") {
                     ForEach(store.workspaceNames, id: \.self) { name in Button(name) { store.newWorkspaceSession(name) } }
@@ -157,6 +157,17 @@ struct WorkspacesSheet: View {
                     .buttonStyle(PixelButtonStyle(compact: true))
                     .help("The projects stay; only this grouping goes")
                 }
+                HStack(spacing: 8) {
+                    Text("Folder").foregroundStyle(Tokens.textDim)
+                    Text(store.workspaceRoots[selected].map { ($0 as NSString).abbreviatingWithTildeInPath } ?? "none — starts in one of its projects")
+                        .font(Fonts.mono(12)).lineLimit(1).truncationMode(.middle)
+                    Spacer()
+                    if store.workspaceRoots[selected] != nil {
+                        Button("Clear") { store.setRoot(nil, of: selected) }.buttonStyle(PixelButtonStyle(compact: true))
+                    }
+                    Button("Choose…") { chooseRoot(of: selected) }.buttonStyle(PixelButtonStyle(compact: true))
+                }
+                .help("New Session for All of \(selected) starts in this folder, told what each folder inside it and each project below is")
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(store.projects) { project in
@@ -184,6 +195,15 @@ struct WorkspacesSheet: View {
         } else {
             Text("Add a workspace on the left — or apply the suggestion above.").foregroundStyle(Tokens.textDim)
         }
+    }
+
+    private func chooseRoot(of workspace: String) {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.prompt = "Start Here"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        store.setRoot(url.standardizedFileURL.path, of: workspace)
     }
 
     private func add() {

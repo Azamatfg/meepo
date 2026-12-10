@@ -98,7 +98,7 @@ enum ClaudeLauncher {
 
     static func claudeArguments(sessionId: String, resume: Bool, model: String?, effort: String? = nil,
                                 worktree: String? = nil, remoteControl: String? = nil, prompt: String?,
-                                name: String? = nil, addDirs: [String] = []) -> [String] {
+                                name: String? = nil, addDirs: [String] = [], context: String? = nil) -> [String] {
         // --add-dir takes several values: first, so the next option (not the prompt) ends its list.
         var args = addDirs.isEmpty ? [] : ["--add-dir"] + addDirs
         args += resume ? ["--resume", sessionId] : ["--session-id", sessionId]
@@ -107,6 +107,7 @@ enum ClaudeLauncher {
         if let remoteControl { args += ["--remote-control", remoteControl] }
         if let model, !model.isEmpty { args += ["--model", model] }
         if let effort, !effort.isEmpty, effort != ultracode { args += ["--effort", effort] }
+        if let context, !context.isEmpty { args += ["--append-system-prompt", context] }
         if !resume, let prompt, !prompt.isEmpty { args.append(prompt) }
         return args
     }

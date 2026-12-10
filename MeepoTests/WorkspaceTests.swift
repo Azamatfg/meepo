@@ -379,6 +379,39 @@ final class WorkspaceSessionTests: XCTestCase {
         XCTAssertTrue(store.projectsToInclude(in: store.selectedSession!).isEmpty, "a plain session is never offered more folders")
     }
 
+    func testAWorkspaceSessionStartsInTheRootFolderAndShowsInItsWorkspace() throws {
+        let (store, a, b, _) = try taxi()
+        let folder = try makeTempRepo().path
+        store.setRoot(folder, of: "taxi")
+        store.renameWorkspace("taxi", to: "cabs")
+        XCTAssertEqual(store.workspaceRoots, ["cabs": folder], "the folder follows a rename")
+        store.workspace = "cabs"
+        store.newWorkspaceSession()
+        let session = try XCTUnwrap(store.selectedSession)
+        let root = try XCTUnwrap(store.projects.first { $0.path == folder }, "the folder is added as a project to start in")
+        XCTAssertNil(root.workspace, "in no workspace: it isn't one of the workspace's projects")
+        XCTAssertEqual(session.projectId, root.id, "it starts in the root folder, not one project of the workspace")
+        XCTAssertEqual(Set(session.extraDirs ?? []), [a.path, b.path], "every project of the workspace joins it")
+        XCTAssertEqual(store.workspace, "cabs", "selecting it doesn't switch away from the workspace")
+        XCTAssertTrue(store.tabGroups.flatMap(\.sessions).contains { $0.id == session.id }, "its tab shows in the workspace")
+    }
+
+    func testAWorkspaceSessionIsToldWhatEachFolderIs() throws {
+        let root = try makeTempRepo()
+        let fm = FileManager.default
+        try fm.createDirectory(at: root.appending(path: "h8-audit"), withIntermediateDirectories: true)
+        try "# Audit\n\nSecurity audits for clients.\n".write(to: root.appending(path: "h8-audit/CLAUDE.md"), atomically: true, encoding: .utf8)
+        try fm.createDirectory(at: root.appending(path: "notes"), withIntermediateDirectories: true)
+        try fm.createDirectory(at: root.appending(path: ".hidden"), withIntermediateDirectories: true)
+        let away = try makeTempRepo()
+        try "Taxi driver hiring bot.".write(to: away.appending(path: "README.md"), atomically: true, encoding: .utf8)
+        let map = AppStore.folderMap(workspace: "personal", root: root.path, elsewhere: [away.path])
+        XCTAssertTrue(map.contains("- h8-audit/ — Security audits for clients."))
+        XCTAssertTrue(map.contains("- notes/\n"), "a folder without a description is still listed")
+        XCTAssertFalse(map.contains(".hidden"))
+        XCTAssertTrue(map.contains("- \(away.path) — Taxi driver hiring bot."))
+    }
+
     func testAddedFoldersBringTheirClaudeMd() {
         let env = ClaudeLauncher.environment(base: [:])
         XCTAssertTrue(env.contains("CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1"))

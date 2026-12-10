@@ -47,8 +47,8 @@ final class AppStore {
             focusedUnit = nil
             // Opened from elsewhere (a notification, Ctrl+Tab) in another workspace: show that one, or its tab is nowhere.
             if workspace != nil, let id = selectedSessionId, let session = sessions.first(where: { $0.id == id }),
-               !workspaceProjects.contains(where: { $0.id == session.projectId }) {
-                workspace = projects.first { $0.id == session.projectId }?.workspace
+               session.workspace != workspace, !workspaceProjects.contains(where: { $0.id == session.projectId }) {
+                workspace = session.workspace ?? projects.first { $0.id == session.projectId }?.workspace
             }
             if let id = selectedSessionId, paneAnchor.map({ paneWindow(from: $0, count: shell.split).contains(id) }) != true {
                 paneAnchor = id
@@ -132,6 +132,7 @@ final class AppStore {
         learnsUsage = defaults.object(forKey: Self.learnsUsageKey) as? Bool ?? true
         tabOrder = (defaults.array(forKey: Self.tabOrderKey) as? [Int64]) ?? []
         collapsedGroups = Set((defaults.array(forKey: Self.collapsedGroupsKey) as? [String]) ?? [])
+        workspaceRoots = (defaults.dictionary(forKey: Self.workspaceRootsKey) as? [String: String]) ?? [:]
         tabGroupNames = Dictionary(uniqueKeysWithValues: ((defaults.dictionary(forKey: Self.tabGroupNamesKey) as? [String: String]) ?? [:])
             .compactMap { key, name in Int64(key).map { ($0, name) } })
         appearance = defaults.string(forKey: Self.appearanceKey).flatMap(Appearance.init) ?? .system
@@ -3310,18 +3311,76 @@ final class AppStore {
     /// Its tab groups under the workspace's name and shows when that workspace is: switched to it first.
     func createWorkspaceSession(_ name: String, prompt: String?) throws {
         let members = projects.filter { $0.workspace == name }
-        guard let home = members.first(where: { $0.id == selectedSession?.projectId }) ?? members.first, let id = home.id else { return }
+        guard !members.isEmpty else { return }
+        let root = try workspaceRoots[name].map(rootProject)
+        guard let home = root ?? members.first(where: { $0.id == selectedSession?.projectId }) ?? members.first, let id = home.id else { return }
         if workspace != nil { workspace = name }
+        // Projects inside the folder it starts in are already in reach; the rest join through --add-dir.
+        let outside = members.filter { $0.id != id && !Self.isInside($0.path, home.path) }
         try createSession(projectId: id, model: nil, prompt: prompt, name: "\(name) · workspace",
-                          extraDirs: members.filter { $0.id != id }.map(\.path), workspace: name)
+                          extraDirs: outside.map(\.path), workspace: name)
         if let sessionId = selectedSessionId { setGroup(sessionId, to: name) }
+    }
+
+    private static let workspaceRootsKey = "workspaceRoots"
+
+    /// Workspace name → the folder its workspace sessions start in (Workspaces sheet); none: in one of its projects.
+    private(set) var workspaceRoots: [String: String] = [:] {
+        didSet { defaults.set(workspaceRoots, forKey: Self.workspaceRootsKey) }
+    }
+
+    func setRoot(_ path: String?, of workspace: String) { workspaceRoots[workspace] = path }
+
+    /// A session needs a project: the root folder is one, in no workspace, added the first time it's used.
+    private func rootProject(_ path: String) throws -> Project {
+        if let project = projects.first(where: { $0.path == path }) { return project }
+        var project = Project(name: URL(filePath: path).lastPathComponent, path: path, remote: GitService.remoteURL(in: path), color: nil)
+        try db.write { try project.insert($0) }
+        reload()
+        return project
+    }
+
+    nonisolated static func isInside(_ path: String, _ folder: String) -> Bool { path == folder || path.hasPrefix(folder + "/") }
+
+    /// A workspace session's map, appended to Claude's system prompt at every start: the folders inside the one it
+    /// runs in and the workspace's projects elsewhere, a line each — Claude goes where the task is.
+    func workspaceMap(for session: Session) -> String? {
+        guard let name = session.workspace, let home = project(for: session) else { return nil }
+        let outside = projects.filter { $0.workspace == name && !Self.isInside($0.path, home.path) }.map(\.path)
+        return Self.folderMap(workspace: name, root: home.path, elsewhere: outside)
+    }
+
+    nonisolated static func folderMap(workspace: String, root: String, elsewhere: [String]) -> String {
+        let fm = FileManager.default
+        let inside = ((try? fm.contentsOfDirectory(atPath: root)) ?? []).sorted()
+            .filter { !$0.hasPrefix(".") }
+            .map { URL(filePath: root).appending(path: $0).path }
+            .filter { var isDir: ObjCBool = false; return fm.fileExists(atPath: $0, isDirectory: &isDir) && isDir.boolValue }
+        func line(_ path: String, _ label: String) -> String {
+            "- \(label)" + (summary(of: path).map { " — \($0)" } ?? "")
+        }
+        var text = "You work across the workspace \"\(workspace)\" from \(root). Its folders:\n"
+        text += inside.map { line($0, URL(filePath: $0).lastPathComponent + "/") }.joined(separator: "\n")
+        if !elsewhere.isEmpty { text += "\nIts projects elsewhere:\n" + elsewhere.map { line($0, $0) }.joined(separator: "\n") }
+        return text + "\nGo into the one the task is about and read its CLAUDE.md before working there."
+    }
+
+    /// The first line of prose in a folder's CLAUDE.md or README.md, cut to a line.
+    nonisolated static func summary(of folder: String) -> String? {
+        for file in ["CLAUDE.md", "README.md"] {
+            guard let text = try? String(contentsOfFile: folder + "/" + file, encoding: .utf8) else { continue }
+            let prose = text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+                .first { !$0.isEmpty && !$0.hasPrefix("#") && !$0.hasPrefix("<") && !$0.hasPrefix("---") && !$0.hasPrefix("|") }
+            if let prose { return String(prose.prefix(140)) }
+        }
+        return nil
     }
 
     /// Projects put in the session's workspace after it started: not in its folders until it restarts with them.
     func projectsToInclude(in session: Session) -> [Project] {
         guard let name = session.workspace else { return [] }
-        let dirs = Set(session.extraDirs ?? [])
-        return projects.filter { $0.workspace == name && $0.id != session.projectId && !dirs.contains($0.path) }
+        let dirs = Set(session.extraDirs ?? []), home = project(for: session)?.path ?? ""
+        return projects.filter { $0.workspace == name && !Self.isInside($0.path, home) && !dirs.contains($0.path) }
     }
 
     /// Adds them to the session's folders and restarts its claude; `--resume` keeps the conversation.
@@ -3804,6 +3863,7 @@ final class AppStore {
         reload()
         reloadTasks()
         tabGroupNames = tabGroupNames.mapValues { $0 == old ? clean : $0 } // workspace sessions' group
+        workspaceRoots[clean] = workspaceRoots.removeValue(forKey: old)
         if workspace == old { workspace = clean }
     }
 
@@ -3817,6 +3877,7 @@ final class AppStore {
         reload()
         reloadTasks()
         tabGroupNames = tabGroupNames.filter { $0.value != name }
+        workspaceRoots[name] = nil
         if workspace == name { workspace = nil }
     }
 
@@ -3859,7 +3920,10 @@ final class AppStore {
 
     /// `tabOrder` applied as it is, projects possibly mixed; `tabGroups` gathers them.
     private var arrangedSessions: [Session] {
+        let ids = Set(workspaceProjects.compactMap(\.id))
+        // A workspace session started outside its projects (its root folder) still shows with them.
         let base = workspaceProjects.flatMap { project in sessions.filter { $0.projectId == project.id } }
+            + sessions.filter { workspace != nil && $0.workspace == workspace && !ids.contains($0.projectId) }
         guard !tabOrder.isEmpty else { return base }
         let rank = Dictionary(tabOrder.enumerated().map { ($1, $0) }) { first, _ in first }
         var ordered = base.filter { rank[$0.id ?? -1] != nil }.sorted { rank[$0.id!]! < rank[$1.id!]! }
@@ -4129,7 +4193,7 @@ final class AppStore {
                         login: login,
                         remoteControlName: remoteControlForNewSessions ? [project.name, session.branch].compactMap { $0 }.joined(separator: " · ") : nil,
                         guided: guidedMode, asks: databaseAsks(for: project.id), attach: attachId(for: session),
-                        mod: mod)
+                        mod: mod, context: workspaceMap(for: session))
         runningSessionIds.insert(sessionId)
         if mod != nil { modSessionIds.insert(sessionId) } else { modSessionIds.remove(sessionId) }
         if guidedMode { guidedSessionIds.insert(sessionId) } else { guidedSessionIds.remove(sessionId) }

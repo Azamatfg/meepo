@@ -56,7 +56,7 @@ final class TerminalRegistry: NSObject, LocalProcessTerminalViewDelegate {
 
     func start(_ session: Session, projectPath: String, initialPrompt: String?,
                login: ClaudeLauncher.LoginEnvironment, remoteControlName: String? = nil, guided: Bool = false,
-               asks: [String] = [], attach agentId: String? = nil, mod: URL? = nil) {
+               asks: [String] = [], attach agentId: String? = nil, mod: URL? = nil, context: String? = nil) {
         guard let id = session.id, views[id] == nil else { return }
         // `folder` with a worktree is the repository it belongs to: claude makes it there, then runs inside it.
         let folder = session.folder.flatMap { FileManager.default.fileExists(atPath: $0) ? $0 : nil }
@@ -78,7 +78,8 @@ final class TerminalRegistry: NSObject, LocalProcessTerminalViewDelegate {
             remoteControl: remoteControlName,
             prompt: initialPrompt,
             name: session.name,
-            addDirs: (session.extraDirs ?? []).filter { FileManager.default.fileExists(atPath: $0) }
+            addDirs: (session.extraDirs ?? []).filter { FileManager.default.fileExists(atPath: $0) },
+            context: context
         )
         }
         // Lets meepo-bridge.sh tag every hook event with this session, even after /clear changes the claude id.
