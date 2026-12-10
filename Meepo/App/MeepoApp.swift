@@ -137,7 +137,7 @@ struct MeepoApp: App {
             CommandGroup(replacing: .newItem) {
                 Button("New Session") { store.presentNewSession() }
                     .keyboardShortcut("n")
-                Button("New Tab") { store.newTab() }
+                Button("New Tab") { store.presentNewSession() }
                     .keyboardShortcut("t")
                     .disabled(store.projects.isEmpty)
             }
