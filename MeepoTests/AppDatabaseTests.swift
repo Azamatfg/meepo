@@ -20,6 +20,17 @@ final class AppDatabaseTests: XCTestCase {
                 status: .idle, createdAt: .now, lastActiveAt: .now)
     }
 
+    func testATaskAnAgentGaveAnUnknownStatusStillLoads() throws {
+        let db = try makeDB()
+        let tasks = try db.write { db in
+            // An agent's sqlite3 closing a task its own way (seen 2026-12-04): the whole list came back empty.
+            try db.execute(sql: "INSERT INTO task (text, isDone, status, createdAt) VALUES ('ok', 0, 'active', '2026-12-01 10:00:00.000'), ('closed', 1, 'done', '2026-12-01 11:00:00.000')")
+            return try TaskItem.fetchAll(db)
+        }
+        XCTAssertEqual(tasks.map(\.text), ["ok", "closed"])
+        XCTAssertEqual(tasks.map(\.status), [.active, .active])
+    }
+
     func testSessionRoundTripKeepsStatusRawValue() throws {
         let db = try makeDB()
         try db.write { db in

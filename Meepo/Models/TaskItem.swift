@@ -11,6 +11,11 @@ enum TaskStatus: String, Codable, CaseIterable, DatabaseValueConvertible {
     case later
     /// Waits for someone else.
     case waiting
+
+    /// Agents write the column with `sqlite3`; a value outside the enum ('done') would fail the whole fetch and empty the list.
+    static func fromDatabaseValue(_ dbValue: DatabaseValue) -> TaskStatus? {
+        String.fromDatabaseValue(dbValue).map { TaskStatus(rawValue: $0) ?? .active }
+    }
 }
 
 /// A to-do for a project (SPEC module 7): typed or pasted in Meepo, launched as a session's first prompt.
