@@ -51,6 +51,11 @@ struct CIView: View {
                     } else if let current {
                         if store.ciRuns[current.id!] == nil {
                             Text("\(current.name): no CI runs found.").font(.caption).foregroundStyle(Tokens.textDim)
+                            // A plain folder (taxi, alva): its repos' CI is in All; sessions here can still be woken.
+                            if repos.contains(where: { $0.project.id == current.id }) {
+                                AutofixButton(projectId: current.id!, help: "On: a session that pushed in one of "
+                                              + "\(current.name)'s repos is woken when its CI ends, to carry on or fix it.")
+                            }
                         } else {
                             ProjectCI(project: current, branch: store.selectedSession?.branch, confirmation: $confirmation)
                         }
@@ -60,6 +65,23 @@ struct CIView: View {
             }
         }
         .pixelConfirm($confirmation)
+    }
+}
+
+/// Autofix of one project, on or off.
+private struct AutofixButton: View {
+    @Environment(AppStore.self) private var store
+    let projectId: Int64
+    let help: String
+
+    var body: some View {
+        let on = store.autofixProjectIds.contains(projectId)
+        Button(on ? "Autofix ✓" : "Autofix") {
+            if on { store.autofixProjectIds.remove(projectId) } else { store.autofixProjectIds.insert(projectId) }
+        }
+        .buttonStyle(PixelButtonStyle())
+        .foregroundStyle(on ? Tokens.selection : Tokens.textDim)
+        .help(help)
     }
 }
 
@@ -107,13 +129,8 @@ private struct ProjectCI: View {
             HStack {
                 Text(project.name).font(Fonts.title(16)).foregroundStyle(Tokens.text).lineLimit(1)
                 Spacer()
-                let on = store.autofixProjectIds.contains(project.id!)
-                Button(on ? "Autofix ✓" : "Autofix") {
-                    if on { store.autofixProjectIds.remove(project.id!) } else { store.autofixProjectIds.insert(project.id!) }
-                }
-                .buttonStyle(PixelButtonStyle())
-                .foregroundStyle(on ? Tokens.selection : Tokens.textDim)
-                .help("On: rerun a failure once, then fix it in a new session with a PR/MR (max 3). Deploys only notify.")
+                AutofixButton(projectId: project.id!, help: "On: a session that pushed is woken when its CI ends, to carry on or "
+                              + "fix it. Other failures: rerun once, then fix in a new session with a PR/MR (max 3). Deploys only notify.")
             }
             if let pipeline {
                 PipelineView(pipeline: pipeline, runs: runs, project: project, name: project.name,

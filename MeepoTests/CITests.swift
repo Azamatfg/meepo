@@ -53,13 +53,71 @@ final class CILogTests: XCTestCase {
 }
 
 private func ciRun(_ id: Int64, workflow: String = "CI", branch: String = "feature", conclusion: String? = "failure",
-                 attempt: Int = 1, minutesAgo: Double = 0) -> CIRun {
+                 attempt: Int = 1, minutesAgo: Double = 0, status: String = "completed") -> CIRun {
     let json = """
-        {"databaseId":\(id),"workflowName":"\(workflow)","headBranch":"\(branch)","headSha":"abc123","status":"completed",
+        {"databaseId":\(id),"workflowName":"\(workflow)","headBranch":"\(branch)","headSha":"abc123","status":"\(status)",
          "conclusion":\(conclusion.map { "\"\($0)\"" } ?? "null"),"createdAt":"\(ISO8601DateFormatter().string(from: .now.addingTimeInterval(-minutesAgo * 60)))",
          "attempt":\(attempt),"url":"https://github.com/o/r/actions/runs/\(id)"}
         """
     return try! GitHubActions.decoder.decode(CIRun.self, from: Data(json.utf8))
+}
+
+final class CIWaitTests: XCTestCase {
+    /// What starts CI, and look-alikes that don't: a dry run, a stash, a push only quoted in text.
+    func testStartsCI() {
+        for command in ["git push", "git push origin main", "cd backend && git push -u origin feat", "git -C ../ocpi push",
+                        "gh pr merge 12 --squash --delete-branch", "glab mr merge 7", "npm test; git push"] {
+            XCTAssertTrue(CIWait.startsCI(command), command)
+        }
+        for command in ["git push --dry-run", "git stash push -m wip", "git status", "echo \"git push\"", "gh pr view 12",
+                        "git pushx"] {
+            XCTAssertFalse(CIWait.startsCI(command), command)
+        }
+    }
+
+    /// The push's runs are those created since it (a little before, for clock skew), started by the branch.
+    func testStartedRunsAreTheOnesSinceThePush() {
+        let wait = CIWait(since: .now.addingTimeInterval(-120))
+        var cron = ciRun(3, branch: "main", minutesAgo: 1)
+        cron.event = "schedule"
+        let runs = [ciRun(1, minutesAgo: 10), ciRun(2, minutesAgo: 1), ciRun(4, minutesAgo: 2.3), cron]
+        XCTAssertEqual(wait.started(runs).map(\.id), [2, 4], "the earlier run and the cron aren't the push's")
+    }
+
+    /// Done only once nothing runs on two polls in a row: CI ending and a workflow_run deploy starting a poll later
+    /// must not wake the session in between.
+    func testDoneOnlyAfterTwoQuietPolls() {
+        var wait = CIWait()
+        XCTAssertFalse(wait.isDone([]), "no run yet")
+        XCTAssertFalse(wait.isDone([ciRun(1, status: "in_progress")]))
+        XCTAssertFalse(wait.isDone([ciRun(1, conclusion: "success")]), "CI just ended: the deploy may still come")
+        XCTAssertFalse(wait.isDone([ciRun(1, conclusion: "success"), ciRun(2, workflow: "Deploy", status: "queued")]),
+                       "the deploy came: waiting again")
+        XCTAssertFalse(wait.isDone([ciRun(1, conclusion: "success"), ciRun(2, workflow: "Deploy", conclusion: "success")]))
+        XCTAssertTrue(wait.isDone([ciRun(1, conclusion: "success"), ciRun(2, workflow: "Deploy", conclusion: "success")]))
+    }
+
+    func testExpiresWithoutCI() {
+        XCTAssertFalse(CIWait(since: .now.addingTimeInterval(-44 * 60)).isExpired())
+        XCTAssertTrue(CIWait(since: .now.addingTimeInterval(-46 * 60)).isExpired())
+    }
+
+    /// Passed: carry on with the plan. Failed: look into it, with the link — and no force-push or redeploy alone.
+    func testWakeNote() {
+        let passed = CIWait.wakeNote([(nil, ciRun(2, workflow: "Deploy", branch: "main", conclusion: "success", minutesAgo: 1)),
+                                      (nil, ciRun(1, branch: "main", conclusion: "success", minutesAgo: 3))])
+        XCTAssertEqual(passed, """
+            [Meepo] CI of your push ended:
+            - CI passed on main
+            - Deploy passed on main
+
+            Carry on with what you planned after CI; if nothing was planned, say in one line that it's done.
+            """)
+        let failed = CIWait.wakeNote([("ocpi", ciRun(5, branch: "main"))])
+        XCTAssertTrue(failed.contains("- CI failed on ocpi main — https://github.com/o/r/actions/runs/5"), failed)
+        XCTAssertTrue(failed.contains("never force-push"), failed)
+        XCTAssertFalse(failed.contains("Carry on"), failed)
+    }
 }
 
 final class CIGuardTests: XCTestCase {
@@ -220,6 +278,46 @@ final class CIWatcherTests: XCTestCase {
         await store.refreshCI()
         XCTAssertTrue(store.sessions.isEmpty)
         XCTAssertEqual(notices.last, "Deploy failed")
+    }
+
+    /// 2026-12-17: a session that pushed is woken when its CI ends — a failure is the session's to fix, so no rerun
+    /// or fix session besides; it isn't also told quietly. Only in Autofix projects, only for `git push`-like commands.
+    func testPushWaitsForItsCIAndWakesTheSession() async throws {
+        await store.refreshCI()                                          // launch pass
+        try store.createSession(projectId: projectId, model: nil, prompt: nil)
+        let id = store.sessions[0].id!
+        store.modSessionIds = [id]
+        func run(_ command: String) {
+            store.handleHookEvent(HookPayload(event: "PostToolUse", claudeSessionId: store.sessions[0].claudeSessionId,
+                                              toolName: "Bash", toolTarget: command), sessionId: id)
+        }
+        func inbox() -> [String: [Any]] {
+            let reply = store.modRequest("/inbox", sessionId: id, body: Data()) ?? "{}"
+            return (try? JSONSerialization.jsonObject(with: Data(reply.utf8)) as? [String: [Any]]) ?? [:]
+        }
+
+        run("git push")
+        XCTAssertNil(store.ciWaits[id], "Autofix off: nothing waits")
+        store.autofixProjectIds = [projectId]
+        run("git status")
+        XCTAssertNil(store.ciWaits[id])
+        run("git push origin feature")
+        XCTAssertNotNil(store.ciWaits[id])
+
+        ci.runs = [ciRun(30, minutesAgo: 0, status: "in_progress")]
+        await store.refreshCI()
+        ci.runs = [ciRun(30, minutesAgo: 0)]                             // failed
+        await store.refreshCI()
+        XCTAssertTrue(ci.reruns.isEmpty && store.sessions.count == 1, "the waiting session fixes it: no rerun, no fix session")
+        XCTAssertNotNil(store.ciWaits[id], "one quiet poll: a deploy may still follow")
+        XCTAssertEqual(inbox()["notes"]?.count, 0, "not told quietly as well")
+
+        await store.refreshCI()
+        XCTAssertNil(store.ciWaits[id])
+        let wake = inbox()["wake"] as? [String] ?? []
+        XCTAssertEqual(wake.count, 1)
+        XCTAssertTrue(wake.first?.contains("- CI failed on feature") == true, wake.first ?? "")
+        XCTAssertEqual(inbox()["wake"]?.count, 0, "handed over once")
     }
 
     func testCardShowsWorstStateOnTheSessionBranch() async throws {

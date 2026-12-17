@@ -1195,6 +1195,10 @@ final class AppStore {
         reload()
         if sessionId == selectedSessionId { reloadEvents() }
         noteForHome(event, payload: payload, session: session)
+        if payload.event == "PostToolUse", payload.toolName == "Bash", let command = payload.toolTarget, CIWait.startsCI(command),
+           autofixProjectIds.contains(session.projectId), modSessionIds.contains(sessionId) {
+            ciWaits[sessionId] = CIWait()
+        }
         if payload.event == "Stop" { offerContractNote(sessionId) }
         if payload.event == "Stop", payload.backgroundTasks == 0, relayingSessionIds.contains(sessionId) {
             finishRelay(sessionId, summary: payload.lastAssistantMessage)
@@ -2262,14 +2266,17 @@ final class AppStore {
     /// News for sessions running the mod, which picks it up every 10 s (`EventServer.inbox`) and puts it in the
     /// conversation for Claude to read on its next step.
     private var inbox: [Int64: [String]] = [:]
+    /// Prompts that wake a session (its push's CI ended): the mod submits each as a turn of its own.
+    private var wakes: [Int64: [String]] = [:]
 
-    /// Meepo's mod asking (`EventServer.request`). `/inbox`: the session's news, once, and what waits for the
-    /// person there now — `{"notes": [text], "waiting": [{"key", "text"}]}`. `/run`: Run pressed on one of those in
+    /// Meepo's mod asking (`EventServer.request`). `/inbox`: the session's news and wake prompts, once, and what waits
+    /// for the person there now — `{"notes": [text], "wake": [text], "waiting": [{"key", "text"}]}`. `/run`: Run pressed on one of those in
     /// the terminal — the CI panel's own confirmation, in meepo's window; nothing starts without it.
     func modRequest(_ path: String, sessionId: Int64, body: Data) -> String? {
         switch path {
         case "/inbox":
             let reply: [String: Any] = ["notes": inbox.removeValue(forKey: sessionId) ?? [],
+                                        "wake": wakes.removeValue(forKey: sessionId) ?? [],
                                         "waiting": waiting(for: sessionId).map { ["key": $0.key, "text": $0.text, "canRun": $0.canRun] }]
             return (try? JSONSerialization.data(withJSONObject: reply)).map { String(decoding: $0, as: UTF8.self) }
         case "/run":
@@ -2339,7 +2346,7 @@ final class AppStore {
     /// How a run's CI or deploy ended, for those of `ids` running the mod — named by the commit's message, as the
     /// user knows commits; `repo` names a repo inside a project folder.
     private func tellSessions(_ ids: [Int64], about run: CIRun, at path: String, repo: String? = nil) async {
-        let ids = ids.filter(modSessionIds.contains)
+        let ids = ids.filter { modSessionIds.contains($0) && ciWaits[$0] == nil } // a waiting one is woken instead
         guard !ids.isEmpty else { return }
         let sha = run.headSha
         let subject = await Task.detached { GitService.output(["log", "-1", "--format=%s", sha], in: path) }.value
@@ -2540,8 +2547,9 @@ final class AppStore {
                 let ids = sessions.filter { $0.projectId == projectId && $0.branch == run.headBranch }.compactMap(\.id)
                 await tellSessions(ids, about: run, at: project.path)
                 let label = "\(project.name) · \(run.headBranch)"
+                // A session waiting for this run is woken to fix it: no rerun or fix session besides.
                 let action = CIGuard.action(for: run, fixAttempts: fixAttempts[attemptsKey] ?? 0,
-                                            autofix: autofixProjectIds.contains(projectId))
+                                            autofix: autofixProjectIds.contains(projectId) && !isWaitedFor(run, in: projectId))
                 switch action {
                 case .rerun:
                     _ = await provider.rerunFailed(run, in: project.path)
@@ -2557,7 +2565,36 @@ final class AppStore {
             }
         }
         await refreshRepoCI()
+        checkCIWaits()
         isCIPrimed = true
+    }
+
+    /// Sessions whose push or merge waits for its CI (`CIWait`); shown in the session list.
+    private(set) var ciWaits: [Int64: CIWait] = [:]
+
+    private func isWaitedFor(_ run: CIRun, in projectId: Int64) -> Bool {
+        ciWaits.contains { id, wait in
+            sessions.first { $0.id == id }?.projectId == projectId && !wait.started([run]).isEmpty
+        }
+    }
+
+    /// After each poll: wakes the sessions whose push's runs all ended — in the project, a repo inside its folder,
+    /// or one the session also works in — and stops waiting after `CIWait.timeout` without a run.
+    private func checkCIWaits() {
+        for (id, var wait) in ciWaits {
+            guard let session = sessions.first(where: { $0.id == id }), !wait.isExpired() else { ciWaits[id] = nil; continue }
+            let folder = projects.first { $0.id == session.projectId }?.path
+            let repos = (folder.map { nestedRepos[$0] ?? [] } ?? []).map(\.path) + (session.extraDirs ?? [])
+            let runs = (ciRuns[session.projectId] ?? []).map { (repo: nil as String?, run: $0) }
+                + Set(repos).flatMap { path in (repoCI[path]?.runs ?? []).map { (repo: URL(filePath: path).lastPathComponent, run: $0) } }
+            let started = runs.filter { !wait.started([$0.run]).isEmpty }
+            if wait.isDone(started.map(\.run)) {
+                ciWaits[id] = nil
+                wakes[id, default: []].append(CIWait.wakeNote(started))
+            } else {
+                ciWaits[id] = wait
+            }
+        }
     }
 
     /// Each repo's runs (newest first) and pipeline, fetched side by side: a repo costs ~4 s of gh, so one by one
@@ -2590,6 +2627,7 @@ final class AppStore {
     /// A step is running or queued somewhere: CI is polled more often.
     var isCIRunning: Bool {
         pipelines.values.contains(where: \.isRunning) || repoCI.values.contains { $0.pipeline?.isRunning == true }
+            || !ciWaits.isEmpty
     }
 
     /// Whether the user can push to a repo of `repoCI`, asked once per launch: CI of a clone they can't push to

@@ -120,6 +120,12 @@ private struct SessionRow: View {
                               ? "\(run.workflowName): \(run.failureReason ?? "") — CI didn't run the code, not a code failure. Click for CI"
                               : "\(run.workflowName): \(run.conclusion ?? run.status). Click for CI")
                     }
+                    if let wait = session.id.flatMap({ store.ciWaits[$0] }) {
+                        Text("waits for CI")
+                            .font(.caption)
+                            .foregroundStyle(Tokens.textDim)
+                            .help("Pushed at \(wait.since.formatted(date: .omitted, time: .shortened)). Meepo wakes this session when its CI ends")
+                    }
                 }
             }
             Spacer(minLength: 0)

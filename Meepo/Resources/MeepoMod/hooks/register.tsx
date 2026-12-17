@@ -31,7 +31,8 @@ async function post($: any, path: '/event' | '/inbox' | '/run', payload: object 
 }
 
 /** Meepo's news for this session (CI and deploy of its branch, …), every 10 s: Claude reads each as context on
- *  its next step — a quiet session isn't woken — and the person sees it as a toast. Also what waits for them. */
+ *  its next step — a quiet session isn't woken — and the person sees it as a toast. A wake prompt (the CI of this
+ *  session's push ended) is submitted as a turn. Also what waits for them. */
 async function startInbox($: any, e: any, next: any) {
   const started = await next(e)
   $.clock.every(10_000, () => checkInbox($))
@@ -39,13 +40,18 @@ async function startInbox($: any, e: any, next: any) {
 }
 
 async function checkInbox($: any) {
-  const reply: { notes?: string[], waiting?: Waiting[] } = JSON.parse((await post($, '/inbox')) || '{}')
+  const reply: { notes?: string[], wake?: string[], waiting?: Waiting[] } = JSON.parse((await post($, '/inbox')) || '{}')
   // Kept as it is when nothing changed: a write redraws the band in every session, every 10 s.
   const fresh = reply.waiting ?? []
   await update($, waiting, old => (JSON.stringify(old) === JSON.stringify(fresh) ? old : fresh))
   for (const text of reply.notes ?? []) {
     $.ui.toast(text, { timeoutMs: 8000 })
     await $.session.append({ message: { type: 'user', content: [{ type: 'text', text }] } })
+  }
+  // The CI of this session's push ended: a turn of its own (it starts once the session is idle), so Claude carries on.
+  for (const text of reply.wake ?? []) {
+    $.ui.toast(text.split('\n')[0], { timeoutMs: 8000 })
+    void $.prompt.submit({ text })
   }
 }
 

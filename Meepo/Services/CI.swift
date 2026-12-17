@@ -488,3 +488,56 @@ enum CIGuard {
             """
     }
 }
+
+/// A session's push or merge waiting for the CI it started (2026-12-17): the session is woken when that ends, instead
+/// of the person typing "ok, waiting for the deploy" and asking again later. On in Autofix projects.
+struct CIWait: Equatable {
+    /// When the push ran. Matched by time, not by commit: a merge starts CI on a commit the session never had.
+    let since: Date
+    /// Polls in a row with the push's runs all ended: a deploy started by `workflow_run` follows CI a moment later.
+    private(set) var quietPolls = 0
+
+    init(since: Date = .now) { self.since = since }
+
+    /// No run within this long: the repo has no CI for it, stop waiting.
+    static let timeout: TimeInterval = 45 * 60
+    /// A run created a little before the push ended is still its own (gh's and the Mac's clocks differ).
+    static let skew: TimeInterval = 30
+
+    /// A command that starts CI: `git push` (not `--dry-run`), `gh pr merge`, `glab mr merge`.
+    static func startsCI(_ command: String) -> Bool {
+        let starts = #"(^|[;&|(\s])(git(\s+-C\s+\S+)?\s+push|gh\s+pr\s+merge|glab\s+mr\s+merge)\b"#
+        return command.range(of: starts, options: .regularExpression) != nil && !command.contains("--dry-run")
+    }
+
+    /// Of a repo's latest runs, the ones the push started: by the branch itself, created since.
+    func started(_ runs: [CIRun]) -> [CIRun] {
+        runs.filter { $0.isBranchRun && $0.createdAt >= since.addingTimeInterval(-Self.skew) }
+    }
+
+    /// One CI poll with the push's runs: true once they've all ended on two polls in a row.
+    mutating func isDone(_ started: [CIRun]) -> Bool {
+        guard !started.isEmpty, !started.contains(where: \.isRunning) else { quietPolls = 0; return false }
+        quietPolls += 1
+        return quietPolls >= 2
+    }
+
+    func isExpired(now: Date = .now) -> Bool { now.timeIntervalSince(since) > Self.timeout }
+
+    /// The prompt that wakes the session: how each run ended, and what to do. `repo` names one inside a project
+    /// folder. A failure is the session's to look into — it knows what it pushed — without force or redeploying alone.
+    static func wakeNote(_ runs: [(repo: String?, run: CIRun)]) -> String {
+        let lines = runs.sorted { $0.run.createdAt < $1.run.createdAt }.map { repo, run in
+            let outcome = run.succeeded ? "passed" : run.isInfraFailure ? "didn't run (\(run.failureReason ?? ""))"
+                : run.failed ? "failed" : run.conclusion ?? run.status
+            let on = repo.map { "\($0) \(run.headBranch)" } ?? run.headBranch
+            return "- \(run.workflowName) \(outcome) on \(on)" + (run.failed ? " — \(run.url)" : "")
+        }
+        let failed = runs.contains { $0.run.failed }
+        return "[Meepo] CI of your push ended:\n" + lines.joined(separator: "\n") + "\n\n" + (failed
+            ? "Find out why from the failed log (`gh run view <id> --log-failed` or the link) and fix it. If it never ran the code "
+              + "(no runner, quota), only tell the person. Push the fix only if pushing this work was already asked of you, "
+              + "never force-push, and ask before starting a deploy again."
+            : "Carry on with what you planned after CI; if nothing was planned, say in one line that it's done.")
+    }
+}

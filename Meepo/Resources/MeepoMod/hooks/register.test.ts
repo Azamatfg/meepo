@@ -121,6 +121,21 @@ test("Meepo's news is picked up every 10 s and shown to the person", async ($, o
   expect(toasts).toEqual(['[Meepo] CI passed on main · “feat: x”: Build'])
 })
 
+test("the CI of the session's push ended: the session is woken with a turn", async ($, on) => {
+  const wake = '[Meepo] CI of your push ended:\n- CI passed on main'
+  world(on, '/work/app', JSON.stringify({ notes: [], wake: [wake], waiting: [] }))
+  const toasts: string[] = []
+  const submitted: string[] = []
+  on('ui.toast', ($: any, e: any) => { toasts.push(e.text); return { value: undefined } })
+  on('prompt.submit', ($: any, e: any) => { submitted.push(e.text); return { drop: 'test' } })
+  on('session.start', ($: any, e: any) => ({ cwd: e.cwd }))
+  const clock = mock.clock(on)
+  await ($ as any).session.start({ cwd: '/work/app', surface: 'terminal', isInteractive: true })
+  await clock.advance(10_000)
+  expect(submitted).toEqual([wake])
+  expect(toasts).toEqual(['[Meepo] CI of your push ended:'])
+})
+
 test("Meepo's reply to a prompt becomes context for Claude", async ($, on) => {
   const { posts } = world(on, '/work/app', '[Meepo] Teammates pushed 1 new commit')
   on('classic.UserPromptSubmit', () => ({}))
