@@ -4,6 +4,7 @@
 # Claude Code (personal / per-session)
 .claude/settings.local.json
 .claude/worktrees/
+.claude/session-env/
 
 # Secrets
 .env
