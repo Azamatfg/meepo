@@ -227,6 +227,28 @@ enum SessionLine {
         return chips
     }
 
+    struct Action: Equatable {
+        let label: String
+        let prompt: String
+    }
+
+    /// The button by the chips: ask the session to commit and push what it changed — how (hunks, a merge request) is
+    /// the project's rules, so it's the session's job, and its push starts the CI wait. Nil when this session changed
+    /// nothing (the folder's files are another session's) or there's nothing to commit or send.
+    static func action(_ runs: [Run], repos: [Work.Repo]) -> Action? {
+        guard runs.contains(where: { !$0.files.isEmpty }) else { return nil }
+        let rules = ", following this project's rules."
+        if repos.contains(where: { !$0.uncommitted.isEmpty }) {
+            return repos.contains(where: \.hasRemote)
+                ? Action(label: "Commit & push", prompt: "Commit the changes you made in this session and push them" + rules)
+                : Action(label: "Commit", prompt: "Commit the changes you made in this session" + rules)
+        }
+        if repos.contains(where: { !$0.unsent.isEmpty }) {
+            return Action(label: "Push", prompt: "Push the commits that aren't sent yet" + rules)
+        }
+        return nil
+    }
+
     /// "now", "12m", "3h", "2d".
     static func waited(_ seconds: TimeInterval) -> String {
         let minutes = Int(seconds / 60)

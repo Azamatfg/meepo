@@ -60,6 +60,28 @@ final class RunsTests: XCTestCase {
         XCTAssertEqual(SessionLine.chips(unchecked, repos: []), [], "changed, never checked: no chip claims it")
     }
 
+    /// The button over the terminal asks the session to commit and push what it changed; the project's rules say how.
+    /// None for files another session in the folder changed, none when there's nothing to send.
+    func testSessionLineActionSendsWhatTheSessionChanged() {
+        let edited = Runs.from([event("UserPromptSubmit", "add login", 0), event("PostToolUse", "Edit: /repo/a.ts", 1),
+                                event("Stop", "Login works.", 3)])
+        var repo = Work.Repo(name: "app", path: "/repo")
+        XCTAssertNil(SessionLine.action(edited, repos: [repo]), "nothing to commit or send")
+        repo.uncommitted = ["a.ts"]
+        XCTAssertEqual(SessionLine.action(edited, repos: [repo])?.label, "Commit", "no remote: nowhere to push")
+        repo.hasRemote = true
+        let commitPush = SessionLine.action(edited, repos: [repo])
+        XCTAssertEqual(commitPush?.label, "Commit & push")
+        XCTAssertTrue(commitPush?.prompt.contains("this project's rules") == true)
+        repo.uncommitted = []
+        repo.unsent = [Work.Commit(sha: "abc", subject: "feat: login", date: start)]
+        XCTAssertEqual(SessionLine.action(edited, repos: [repo])?.label, "Push")
+
+        let talked = Runs.from([event("UserPromptSubmit", "what's left?", 0), event("Stop", "Two phases.", 3)])
+        repo.uncommitted = ["b.ts"]
+        XCTAssertNil(SessionLine.action(talked, repos: [repo]), "the files are another session's")
+    }
+
     /// Two corrections on the same files: the third try offers a fresh start; other files or a long pause start over.
     func testTriesInARowOnTheSameFiles() {
         func run(_ minute: Double, _ files: [String]) -> Run {

@@ -903,6 +903,15 @@ private struct TerminalPane: View {
                     .lineLimit(1).fixedSize().layoutPriority(3)
             }
             SessionChips(session: session, chips: SessionLine.chips(runs, repos: repos))
+            if look.ring != .working, !store.isAwaitingAnswer(sessionId), let action = SessionLine.action(runs, repos: repos) {
+                Button(action.label) {
+                    store.selectedSessionId = sessionId
+                    if store.type(action.prompt + "\r", into: sessionId) { store.count("button.commitPush") }
+                }
+                .buttonStyle(PixelButtonStyle(compact: true))
+                .fixedSize()
+                .help("Asks Claude: “\(action.prompt)”")
+            }
             if store.interruptedSessionIds.contains(sessionId) {
                 Button("Continue") { store.continueInterrupted(sessionId) }
                     .buttonStyle(PixelButtonStyle(compact: true, isPrimary: true))
