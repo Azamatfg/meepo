@@ -3699,6 +3699,12 @@ final class AppStore {
         return session.worktreeName.map { ClaudeLauncher.worktreePath($0, projectPath: session.folder ?? project.path) } ?? project.path
     }
 
+    /// The session's own requests, oldest first, and the git repos of its folder — for its row (`SessionLine`).
+    func lastWork(of session: Session) -> (runs: [Run], repos: [Work.Repo]) {
+        guard let folder = workdir(of: session), let folderWork = work[folder] else { return ([], []) }
+        return (folderWork.runs.filter { $0.sessionId == session.id }, folderWork.repos)
+    }
+
     /// After the feature is merged: remove the worktree and its branch, close the session.
     func removeWorktree(of sessionId: Int64) {
         guard let session = sessions.first(where: { $0.id == sessionId }), let name = session.worktreeName,

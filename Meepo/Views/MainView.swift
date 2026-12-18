@@ -879,6 +879,8 @@ private struct TerminalPane: View {
 
     private func header(_ session: Session) -> some View {
         let look = store.look(of: session)
+        let (runs, repos) = store.lastWork(of: session)
+        let asks = look.ring == .working ? nil : SessionLine.asks(runs)
         return HStack(spacing: 8) {
             SelectionRing(kind: look.ring)
             Text(store.project(for: session)?.name ?? "").font(Fonts.ui(14, weight: .medium))
@@ -892,8 +894,15 @@ private struct TerminalPane: View {
                 .help("Double-click to rename")
             Text(session.worktreeName.map { "worktree \($0)" } ?? session.branch ?? "").font(Fonts.mono(12)).foregroundStyle(Tokens.textDim)
                 .lineLimit(1)
-            Text(look.text).font(.caption).foregroundStyle(look.ring == .waiting ? Tokens.need : Tokens.textDim)
-                .lineLimit(1).fixedSize().layoutPriority(3)
+            if let asks {
+                // What "Ready" waits for: the question the last answer ended on, cut to the room left.
+                Text(asks).font(.caption).foregroundStyle(Tokens.need)
+                    .lineLimit(1).truncationMode(.tail).help(asks)
+            } else {
+                Text(look.text).font(.caption).foregroundStyle(look.ring == .waiting ? Tokens.need : Tokens.textDim)
+                    .lineLimit(1).fixedSize().layoutPriority(3)
+            }
+            SessionChips(session: session, chips: SessionLine.chips(runs, repos: repos))
             if store.interruptedSessionIds.contains(sessionId) {
                 Button("Continue") { store.continueInterrupted(sessionId) }
                     .buttonStyle(PixelButtonStyle(compact: true, isPrimary: true))

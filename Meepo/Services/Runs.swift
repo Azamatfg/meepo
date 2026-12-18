@@ -193,3 +193,43 @@ enum Runs {
         text.components(separatedBy: "\n\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     }
 }
+
+/// What a session's row says beyond its status (2026-12-17): the question its last answer ended on, and chips for
+/// the proof — the check of the last request that changed files, what isn't committed or sent — so "done" reads as
+/// proven, not as Claude said so.
+enum SessionLine {
+    /// "Asks · 12m: Слить PR #576?" — the last request ended on a question; a new message starts a new run, so an
+    /// answered one is gone by itself. Nil while it works, or when it ended otherwise.
+    static func asks(_ runs: [Run], now: Date = .now) -> String? {
+        guard let last = runs.last, last.outcome == .askedYou, let question = last.question, let ended = last.endedAt else { return nil }
+        return "Asks · \(waited(now.timeIntervalSince(ended))): \(Notifier.plainText(question, limit: 160))"
+    }
+
+    struct Chip: Equatable {
+        enum Kind { case passed, failed, pending }
+        let text: String
+        let help: String
+        let kind: Kind
+    }
+
+    /// `✓ check` / `✗ check` by the last request that changed files (no chip: never checked), `+3` files not
+    /// committed, `↑1` commits not sent — the arrow as VS Code's status bar shows it.
+    static func chips(_ runs: [Run], repos: [Work.Repo]) -> [Chip] {
+        var chips: [Chip] = []
+        if let check = runs.last(where: { !$0.files.isEmpty })?.check {
+            chips.append(check.passed ? Chip(text: "✓ check", help: "\(check.command) passed after the last change", kind: .passed)
+                                      : Chip(text: "✗ check", help: "\(check.command) failed after the last change", kind: .failed))
+        }
+        let files = repos.reduce(0) { $0 + $1.uncommitted.count }
+        let commits = repos.reduce(0) { $0 + $1.unsent.count }
+        if files > 0 { chips.append(Chip(text: "+\(files)", help: "\(files) file\(files == 1 ? "" : "s") not committed", kind: .pending)) }
+        if commits > 0 { chips.append(Chip(text: "↑\(commits)", help: "\(commits) commit\(commits == 1 ? "" : "s") not sent", kind: .pending)) }
+        return chips
+    }
+
+    /// "now", "12m", "3h", "2d".
+    static func waited(_ seconds: TimeInterval) -> String {
+        let minutes = Int(seconds / 60)
+        return minutes < 1 ? "now" : minutes < 60 ? "\(minutes)m" : minutes < 24 * 60 ? "\(minutes / 60)h" : "\(minutes / 1440)d"
+    }
+}

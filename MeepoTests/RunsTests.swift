@@ -26,6 +26,40 @@ final class RunsTests: XCTestCase {
         XCTAssertFalse(HookPayload(event: "Verify", claudeSessionId: "c", message: "passed: npm test").isFailure)
     }
 
+    /// The row asks what the last answer ended on, with how long it waits; answering starts a new run and clears it.
+    func testSessionLineAsksTheLastQuestionUntilAnswered() {
+        var events = [event("UserPromptSubmit", "fix leasing", 0), event("PostToolUse", "Edit: /repo/a.go", 1),
+                      event("Stop", "PR #576 is ready.\n\nСлить PR #576 и выкатить его на прод?", 60)]
+        XCTAssertEqual(SessionLine.asks(Runs.from(events), now: start.addingTimeInterval(60 + 12 * 60)),
+                       "Asks · 12m: Слить PR #576 и выкатить его на прод?")
+        events.append(event("UserPromptSubmit", "да, сливай", 900))
+        XCTAssertNil(SessionLine.asks(Runs.from(events)), "answered: the new run works")
+        events.append(event("Stop", "Merged and deployed.", 960))
+        XCTAssertNil(SessionLine.asks(Runs.from(events)), "ended without a question")
+        XCTAssertEqual([30, 59 * 60, 3 * 3600, 50 * 3600].map(SessionLine.waited), ["now", "59m", "3h", "2d"])
+    }
+
+    /// The check chip is the proof of the last request that changed files: a question after it doesn't hide it,
+    /// a change without a check shows none — absence means not checked. Not committed / not sent come from git.
+    func testSessionLineChipsAreTheProof() {
+        let checked = Runs.from([event("UserPromptSubmit", "add login", 0), event("PostToolUse", "Edit: /repo/a.ts", 1),
+                                 event("Verify", "passed: npm test", 2), event("Stop", "Login works.", 3),
+                                 event("UserPromptSubmit", "commit?", 10), event("Stop", "Commit it?", 11)])
+        var repo = Work.Repo(name: "app", path: "/repo")
+        XCTAssertEqual(SessionLine.chips(checked, repos: [repo]).map(\.text), ["✓ check"])
+        repo.uncommitted = ["a.ts", "b.ts"]
+        repo.unsent = [Work.Commit(sha: "abc", subject: "feat: login", date: start)]
+        XCTAssertEqual(SessionLine.chips(checked, repos: [repo]).map(\.text), ["✓ check", "+2", "↑1"])
+        XCTAssertEqual(SessionLine.chips(checked, repos: [repo]).last?.help, "1 commit not sent")
+
+        let failed = Runs.from([event("UserPromptSubmit", "x", 0), event("PostToolUse", "Edit: /repo/a.ts", 1),
+                                event("Verify", "failed: npm test", 2), event("Stop", "Done.", 3)])
+        XCTAssertEqual(SessionLine.chips(failed, repos: []).first?.kind, .failed)
+        let unchecked = Runs.from([event("UserPromptSubmit", "x", 0), event("PostToolUse", "Edit: /repo/a.ts", 1),
+                                   event("Stop", "Done.", 3)])
+        XCTAssertEqual(SessionLine.chips(unchecked, repos: []), [], "changed, never checked: no chip claims it")
+    }
+
     /// Two corrections on the same files: the third try offers a fresh start; other files or a long pause start over.
     func testTriesInARowOnTheSameFiles() {
         func run(_ minute: Double, _ files: [String]) -> Run {

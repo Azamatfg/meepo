@@ -88,6 +88,10 @@ private struct SessionRow: View {
 
     var body: some View {
         let look = store.look(of: session)
+        let (runs, repos) = store.lastWork(of: session)
+        let place = [session.worktreeName.map { "worktree \($0)" } ?? session.branch, session.stage?.uppercased()].compactMap { $0 }
+        // The question the last answer ended on says what "Ready" waits for; branch and stage move to the tooltip.
+        let asks = look.ring == .working ? nil : SessionLine.asks(runs)
         HStack(alignment: .top, spacing: 10) {
             SelectionRing(kind: look.ring).padding(.top, 4)
             VStack(alignment: .leading, spacing: 4) {
@@ -95,16 +99,17 @@ private struct SessionRow: View {
                     .font(Fonts.ui(14, weight: .semibold))
                     .foregroundStyle(Tokens.text)
                     .lineLimit(1)
-                Text([look.text, session.worktreeName.map { "worktree \($0)" } ?? session.branch, session.stage?.uppercased()]
-                    .compactMap { $0 }.joined(separator: " · "))
+                Text(asks ?? ([look.text] + place).joined(separator: " · "))
                     .font(.caption)
-                    .foregroundStyle(look.ring == .waiting ? Tokens.need : Tokens.textDim)
+                    .foregroundStyle(asks != nil || look.ring == .waiting ? Tokens.need : Tokens.textDim)
                     .lineLimit(1)
+                    .help(asks.map { ([$0] + place).joined(separator: "\n") } ?? "")
                 HStack(spacing: 6) {
                     ContextBar(fraction: session.id.flatMap(store.contextFraction(for:)),
                                help: session.id.map(store.contextHelp(for:)) ?? "")
                     NumberPlate(text: TokenFormat.short(session.id.flatMap { store.sessionUsage[$0]?.tokensToday } ?? 0))
                         .help("Tokens today (input + output + cache)")
+                    SessionChips(session: session, chips: SessionLine.chips(runs, repos: repos))
                     if let run = store.ciState(for: session) {
                         Button {
                             store.selectedSessionId = session.id
@@ -138,6 +143,29 @@ private struct SessionRow: View {
         .onTapGesture { store.selectedSessionId = session.id }
         .contextMenu { SessionMenu(session: session) }
         .help(look.text)
+    }
+}
+
+/// `✓ check  +3  ↑1` — the session's proof (`SessionLine.chips`), in its row and over its terminal; a click opens What changed.
+struct SessionChips: View {
+    @Environment(AppStore.self) private var store
+    let session: Session
+    let chips: [SessionLine.Chip]
+
+    var body: some View {
+        ForEach(chips, id: \.text) { chip in
+            Button {
+                store.selectedSessionId = session.id
+                if store.shownShell.zone(of: .product) == nil { store.isWhatChangedShown = true }
+            } label: {
+                Text(chip.text)
+                    .font(Fonts.mono(11))
+                    .foregroundStyle(chip.kind == .passed ? Tokens.selectionSoft : chip.kind == .failed ? Tokens.danger : Tokens.textDim)
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+            .help(chip.help + ". Click for What changed")
+        }
     }
 }
 
